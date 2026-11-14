@@ -2,6 +2,10 @@
 
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
 
+## Analytics (PostHog)
+
+`src/lib/posthog.js` starts PostHog when `REACT_APP_POSTHOG_PROJECT_TOKEN` and `REACT_APP_POSTHOG_HOST` are set (see `.env.example`; on Netlify, set them under Site configuration → Environment variables, then redeploy, since CRA bakes them in at build time). It captures pageviews (route changes included), clicks and other interactions automatically. Signed-in members are identified by their Supabase user id, with email and name as person properties; signing out resets the browser's PostHog id. Session tokens in the hash of Supabase email links are stripped from URLs before events are sent.
+
 ## Accounts, BORG AI and the leaderboard (Supabase)
 
 Signed-in members can like names, send in three of their own names a day for the wall, and spend five BORG AI credits a day (all daily limits reset at midnight UTC); an admin approves each sent-in name before it appears. The leaderboard ranks names by likes. Without the env vars below the site still runs, with those features shown as offline.

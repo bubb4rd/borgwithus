@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
+import { posthog } from "../lib/posthog";
 
 const AuthContext = createContext(null);
 
@@ -35,6 +36,8 @@ export function AuthProvider({ children }) {
   // Whose admin check this is, so a stale answer never applies to the next member.
   const [adminCheck, setAdminCheck] = useState({ userId: null, isAdmin: false });
   const userId = session?.user?.id ?? null;
+  const email = session?.user?.email ?? null;
+  const name = session?.user?.user_metadata?.name ?? null;
 
   useEffect(() => {
     if (!supabase) return undefined;
@@ -46,9 +49,17 @@ export function AuthProvider({ children }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    } = supabase.auth.onAuthStateChange((event, next) => {
+      // Unlink this browser from the member, so the next visitor's events aren't theirs.
+      if (event === "SIGNED_OUT") posthog?.reset();
+      setSession(next);
+    });
     return () => subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (userId) posthog?.identify(userId, { email, name });
+  }, [userId, email, name]);
 
   useEffect(() => {
     if (!supabase || !userId) return undefined;
