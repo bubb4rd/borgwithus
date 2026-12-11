@@ -40,7 +40,7 @@ jobs:
             code=$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/ping || true)
             echo "ping $i: $code"; [ "$code" = 200 ] && break; sleep 5
           done
-          chat=$(curl -sf --max-time 300 localhost:8080/api/chat -d '{"model":"llama2-uncensored","stream":false,"options":{"num_predict":8},"messages":[{"role":"user","content":"Say hi"}]}') || chat=FAILED
+          chat=$(curl -sf --max-time 300 localhost:8080/api/chat -d '{"model":"borg-llama","stream":false,"options":{"num_predict":8},"messages":[{"role":"user","content":"Say hi"}]}') || chat=FAILED
           echo "chat: $chat"
           docker logs worker 2>&1 | grep -E "worker.py|inference compute|error" || true
           [ "$code" = 200 ] && [ "$chat" != FAILED ]

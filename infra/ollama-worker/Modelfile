@@ -1,0 +1,10 @@
+FROM /borg-llama.Q4_K_M.gguf
+TEMPLATE """{{ .System }}
+
+### HUMAN:
+{{ .Prompt }}
+
+### RESPONSE:
+"""
+PARAMETER stop "### HUMAN:"
+PARAMETER stop "### RESPONSE:"

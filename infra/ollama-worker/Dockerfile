@@ -6,9 +6,10 @@
 #   balancer's health checks never reached the worker, so it never took traffic.
 FROM ollama/ollama:0.40.2
 
-ARG MODEL=llama2-uncensored
-# The model is pulled into /models at build time. Ollama 0.40.2 logs "total blobs: 0" at startup
-# even with it there; `ollama list` and the CI smoke test are the real check. 2048 is
+ARG MODEL=borg-llama
+ARG BORG_GGUF_URL=https://huggingface.co/bubbard/borg-llama/resolve/main/borg-llama.Q4_K_M.gguf
+# The models are pulled/created into /models at build time. Ollama 0.40.2 logs "total blobs: 0" at startup
+# even with them there; `ollama list` and the CI smoke test are the real check. 2048 is
 # llama2-uncensored's own context; left unset, Ollama sizes it from VRAM (32768 on a 24 GB card)
 # and loads far more than a roll needs.
 ENV MODEL=$MODEL \
@@ -17,13 +18,18 @@ ENV MODEL=$MODEL \
     OLLAMA_CONTEXT_LENGTH=2048
 
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends python3 && \
+    apt-get install -y --no-install-recommends python3 curl ca-certificates && \
     rm -rf /var/lib/apt/lists/*
 
-RUN ollama serve & pid=$! && \
+COPY Modelfile /Modelfile
+
+RUN curl -fL --retry 3 -o /borg-llama.Q4_K_M.gguf "$BORG_GGUF_URL" && \
+    ollama serve & pid=$! && \
     until ollama list >/dev/null 2>&1; do sleep 1; done && \
-    ollama pull "$MODEL" && \
-    kill "$pid"
+    ollama pull llama2-uncensored && \
+    ollama create borg-llama -f /Modelfile && \
+    kill "$pid" && \
+    rm -f /borg-llama.Q4_K_M.gguf /Modelfile
 
 COPY worker.py /worker.py
 
