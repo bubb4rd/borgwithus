@@ -41,11 +41,18 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (!supabase) return undefined;
+    let active = true;
 
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setReady(true);
-    });
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!active) return;
+        setSession(data?.session ?? null);
+        setReady(true);
+      })
+      .catch(() => {
+        if (active) setReady(true);
+      });
 
     const {
       data: { subscription },
@@ -54,7 +61,10 @@ export function AuthProvider({ children }) {
       if (event === "SIGNED_OUT") posthog?.reset();
       setSession(next);
     });
-    return () => subscription.unsubscribe();
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
@@ -64,9 +74,14 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (!supabase || !userId) return undefined;
     let active = true;
-    supabase.rpc("is_borg_admin").then(({ data }) => {
-      if (active) setAdminCheck({ userId, isAdmin: data === true });
-    });
+    supabase
+      .rpc("is_borg_admin")
+      .then(({ data, error }) => {
+        if (active) setAdminCheck({ userId, isAdmin: !error && data === true });
+      })
+      .catch(() => {
+        if (active) setAdminCheck({ userId, isAdmin: false });
+      });
     return () => {
       active = false;
     };
@@ -83,7 +98,9 @@ export function AuthProvider({ children }) {
       ready,
       online: Boolean(supabase),
       isAdmin,
-      displayName: user ? user.user_metadata?.name || user.email.split("@")[0] : null,
+      displayName: user
+        ? user.user_metadata?.name?.trim() || user.email?.split("@")[0] || "Member"
+        : null,
 
       async logIn(email, password) {
         if (!supabase) throw new Error(OFFLINE_MESSAGE);

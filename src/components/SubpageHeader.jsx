@@ -1,19 +1,20 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import TroubleMark from "./TroubleMark";
 
-// Header for pages outside the one-page home: wordmark home, extra links, then the way back.
+// Shared top bar for standalone auth pages.
 export default function SubpageHeader({ children }) {
   return (
-    <header className="site-header">
-      <div className="wrap header-inner">
-        <Link to="/" className="wordmark" aria-label="Borg With Us, home">
-          <span>Borg</span>
-          <span>with us</span>
+    <header className="subpage-header-wrap">
+      <div className="subpage-header">
+        <Link to="/" className="subpage-brand" aria-label="BORGwithUS, home">
+          <TroubleMark size={28} />
+          <span>BORGwithUS</span>
         </Link>
         <nav className="header-auth" aria-label="Page">
           {children}
-          <Link to="/" className="nav-link">
-            ← Back to the borg
+          <Link to="/" className="subpage-home-pill">
+            Back to home
           </Link>
         </nav>
       </div>

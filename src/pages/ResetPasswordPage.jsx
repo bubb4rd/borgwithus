@@ -6,9 +6,6 @@ import { authLinkError } from "../lib/supabase";
 
 const MIN_PASSWORD_LENGTH = 8;
 
-// Where a reset link lands: the link has signed the member in, so they pick a new password here.
-// Without a session (expired or reused link, or opened directly) it points back to
-// /forgot-password.
 export default function ResetPasswordPage() {
   const { user, ready, updatePassword } = useAuth();
   const location = useLocation();
@@ -19,6 +16,7 @@ export default function ResetPasswordPage() {
 
   const submit = async (event) => {
     event.preventDefault();
+    if (busy) return;
     const form = new FormData(event.currentTarget);
     const password = form.get("password");
     if (password !== form.get("confirm")) {
@@ -37,15 +35,40 @@ export default function ResetPasswordPage() {
     setBusy(false);
   };
 
-  if (!ready) return <AuthShell title="New password" lede="Checking your link…" />;
-
   if (done) {
     return (
       <AuthShell title="All set" lede="Your new password works from now on.">
-        <div className="label-actions">
-          <Link to="/" className="btn btn-ink">
-            Back to the borgs
+        <div className="auth-actions">
+          <Link to="/" className="btn btn-primary">
+            Back to BORGwithUS
           </Link>
+        </div>
+      </AuthShell>
+    );
+  }
+
+  if (linkError) {
+    return (
+      <AuthShell title="New password" lede="Reset links work once and expire after a while.">
+        <p className="form-error" role="alert">
+          {linkError}
+        </p>
+        <div className="auth-actions">
+          <Link to="/forgot-password" className="btn btn-primary">
+            Get a new link
+          </Link>
+        </div>
+      </AuthShell>
+    );
+  }
+
+  if (!ready) {
+    return (
+      <AuthShell title="New password" lede="Checking your link…">
+        <div className="auth-loading" role="status" aria-live="polite">
+          <p className="auth-loading-text">Verifying your reset link…</p>
+          <div className="auth-loading-bar" aria-hidden="true" />
+          <div className="auth-loading-bar is-short" aria-hidden="true" />
         </div>
       </AuthShell>
     );
@@ -55,10 +78,10 @@ export default function ResetPasswordPage() {
     return (
       <AuthShell title="New password" lede="Reset links work once and expire after a while.">
         <p className="form-error" role="alert">
-          {linkError ?? "Open the reset link from your email to set a new password."}
+          Open the reset link from your email to set a new password.
         </p>
-        <div className="label-actions">
-          <Link to="/forgot-password" className="btn btn-ink">
+        <div className="auth-actions">
+          <Link to="/forgot-password" className="btn btn-primary">
             Get a new link
           </Link>
         </div>
@@ -70,8 +93,8 @@ export default function ResetPasswordPage() {
     <AuthShell title="New password" lede={`Pick a new password for ${user.email}.`}>
       <form className="auth-form" onSubmit={submit}>
         <div className="field-pair">
-          <label className="label-row">
-            <span className="label-key">Password</span>
+          <label className="field-group">
+            <span className="field-label">Password</span>
             <input
               className="field-input"
               type="password"
@@ -81,8 +104,8 @@ export default function ResetPasswordPage() {
               required
             />
           </label>
-          <label className="label-row">
-            <span className="label-key">Confirm</span>
+          <label className="field-group">
+            <span className="field-label">Confirm</span>
             <input
               className="field-input"
               type="password"
@@ -98,8 +121,8 @@ export default function ResetPasswordPage() {
             {error}
           </p>
         )}
-        <div className="label-actions">
-          <button type="submit" className="btn btn-ink" disabled={busy}>
+        <div className="auth-actions">
+          <button type="submit" className="btn btn-primary" disabled={busy}>
             {busy ? "Saving…" : "Save password"}
           </button>
         </div>

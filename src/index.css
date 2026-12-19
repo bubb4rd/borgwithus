@@ -1,20 +1,90 @@
 :root {
-  --ink: #0f0e12;
-  --ink-soft: #1c1b21;
-  --paper: #f3eee2;
-  --paper-dim: #cfc8b8;
-  --blue: #1b9bf0;
-  --blue-deep: #0a4f96;
-  --acid: #ff6a2b;
-  --rule: rgba(243, 238, 226, 0.16);
+  /* Brand blues (Home Redesign v2 & Admin Redesign v2) */
+  --blue: #0077ed;
+  --blue-deep: #0066cc;
+  --blue-dark: #0055b8;
+  --blue-sky: #2ba0ff;
+  --blue-ice: #a7e6ff;
+  --blue-tint: #ebf4ff;
+  --blue-tint-hover: #dbeafe;
+  --blue-gradient: linear-gradient(135deg, #0066cc 0%, #0077ed 50%, #2ba0ff 100%);
+  --blue-banner: linear-gradient(135deg, #0055b8 0%, #0077ed 55%, #2ba0ff 100%);
 
-  --font-display: 'Anton', 'Impact', 'Arial Narrow Bold', sans-serif;
-  --font-body: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Neutrals */
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-soft: #f5f8fc;
+  --surface-muted: #f7f9fc;
+  --ink: #0f172a;
+  --ink-2: #475569;
+  --ink-3: #94a3b8;
+  --border: #e1e8f1;
+  --border-subtle: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.14);
+
+  /* Semantic */
+  --danger: #c23b0a;
+  --danger-hover: #a63208;
+  --danger-tint: #fff1ec;
+  --danger-border: rgba(194, 59, 10, 0.28);
+  --success: #0066cc;
+  --success-tint: #ebf4ff;
+
+  /* Legacy aliases kept safe for any secondary reference */
+  --paper: #ffffff;
+  --paper-dim: #475569;
+  --ink-soft: #f5f8fc;
+  --acid: #0077ed;
+  --rule: #e1e8f1;
+
+  /* Shadows */
+  --shadow-card: 0 4px 24px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --shadow-blue: 0 12px 28px rgba(0, 102, 204, 0.18);
+  --shadow-pill: 0 8px 20px rgba(15, 23, 42, 0.14);
+
+  /* Typography */
+  --font-display: 'Gabarito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Gabarito', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'Space Mono', ui-monospace, Menlo, Consolas, monospace;
 
-  --section-space: clamp(72px, 10vw, 140px);
-  --gutter: clamp(20px, 4vw, 40px);
-  --radius: 28px;
+  /* Layout & radii */
+  --container: 1280px;
+  --container-admin: 1320px;
+  --hero-max: min(2240px, calc(100svh * 1.72));
+  --section-space: clamp(56px, 7vw, 96px);
+  --gutter: clamp(16px, 3vw, 32px);
+  --radius-xl: 24px;
+  --radius-lg: 20px;
+  --radius-md: 16px;
+  --radius-sm: 12px;
+  --radius: 24px;
+  --radius-pill: 999px;
+}
+
+@media (min-width: 1600px) {
+  :root {
+    --container: 1440px;
+    --container-admin: 1480px;
+    --gutter: clamp(24px, 3vw, 48px);
+  }
+
+  html {
+    font-size: 16.5px;
+  }
+}
+
+@media (min-width: 2048px) {
+  :root {
+    --container: 1680px;
+    --container-admin: 1720px;
+    --section-space: clamp(72px, 5vw, 112px);
+    --gutter: clamp(32px, 3vw, 56px);
+    --radius-xl: 28px;
+  }
+
+  html {
+    font-size: 18px;
+  }
 }
 
 *,
@@ -27,17 +97,19 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 72px;
+  scroll-padding-top: 24px;
+  background: var(--bg);
 }
 
 body {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--bg);
+  color: var(--ink);
   font-family: var(--font-body);
-  font-size: 1.0625rem;
+  font-size: 1rem;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
 }
 
 img {
@@ -58,13 +130,20 @@ button {
   cursor: pointer;
 }
 
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
 ul {
   list-style: none;
 }
 
 :focus-visible {
-  outline: 3px solid var(--acid);
-  outline-offset: 3px;
+  outline: 2.5px solid var(--blue);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

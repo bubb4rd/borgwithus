@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "./AuthContext";
 
@@ -11,6 +11,7 @@ export function DislikesProvider({ children }) {
   const { user } = useAuth();
   const userId = user?.id ?? null;
   const [disliked, setDisliked] = useState(() => new Set());
+  const inFlight = useRef(new Set());
 
   useEffect(() => {
     setDisliked(new Set());
@@ -21,8 +22,9 @@ export function DislikesProvider({ children }) {
       .from("borg_ai_dislikes")
       .select("name")
       .then(({ data }) => {
-        if (active && data) setDisliked(new Set(data.map((row) => row.name)));
-      });
+        if (active && Array.isArray(data)) setDisliked(new Set(data.map((row) => row.name)));
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };
@@ -30,7 +32,10 @@ export function DislikesProvider({ children }) {
 
   const setDislike = useCallback(
     async (name, dislikeIt) => {
-      if (!supabase || !userId || disliked.has(name) === dislikeIt) return;
+      if (!supabase || !userId || !name || disliked.has(name) === dislikeIt || inFlight.current.has(name)) {
+        return;
+      }
+      inFlight.current.add(name);
 
       const flip = (on) =>
         setDisliked((current) => {
@@ -41,12 +46,18 @@ export function DislikesProvider({ children }) {
         });
 
       flip(dislikeIt);
-      const { error } = dislikeIt
-        ? await supabase.from("borg_ai_dislikes").insert({ user_id: userId, name })
-        : await supabase.from("borg_ai_dislikes").delete().eq("user_id", userId).eq("name", name);
+      try {
+        const { error } = dislikeIt
+          ? await supabase.from("borg_ai_dislikes").insert({ user_id: userId, name })
+          : await supabase.from("borg_ai_dislikes").delete().eq("user_id", userId).eq("name", name);
 
-      // 23505: the dislike already exists (another tab got there first), so it is disliked either way.
-      if (error && error.code !== "23505") flip(!dislikeIt);
+        // 23505: the dislike already exists (another tab got there first), so it is disliked either way.
+        if (error && error.code !== "23505") flip(!dislikeIt);
+      } catch {
+        flip(!dislikeIt);
+      } finally {
+        inFlight.current.delete(name);
+      }
     },
     [disliked, userId]
   );

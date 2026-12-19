@@ -20,9 +20,16 @@ export default function RegisterPage() {
 
   const submit = async (event) => {
     event.preventDefault();
+    if (busy) return;
     const form = new FormData(event.currentTarget);
+    const name = String(form.get("name") ?? "").trim();
     const email = form.get("email");
     const password = form.get("password");
+
+    if (!name) {
+      setError("Please enter a name.");
+      return;
+    }
 
     if (password !== form.get("confirm")) {
       setError("Those passwords don't match.");
@@ -32,8 +39,7 @@ export default function RegisterPage() {
     setBusy(true);
     setError(null);
     try {
-      const needsConfirmation = await register(form.get("name").trim(), email, password);
-      // The generator A/B test counts accounts made in this browser.
+      const needsConfirmation = await register(name, email, password);
       logGeneratorEvent("signup");
       if (needsConfirmation) setConfirmEmail(email);
       else navigate(from, { replace: true });
@@ -44,6 +50,7 @@ export default function RegisterPage() {
   };
 
   const sendAgain = async () => {
+    if (resend === "sending") return;
     setResend("sending");
     setError(null);
     try {
@@ -57,12 +64,12 @@ export default function RegisterPage() {
 
   if (confirmEmail) {
     return (
-      <AuthShell title="Check your inbox" lede="One more step before you can borg with us.">
-        <div className="label-row">
-          <span className="label-key">Confirmation sent to</span>
+      <AuthShell title="Check your inbox" lede="One more step before you can BORG with us.">
+        <div className="field-group">
+          <span className="field-label">Confirmation sent to</span>
           <p className="auth-sent">{confirmEmail}</p>
         </div>
-        <p className="ai-note">Open the link in that email, then log in to grab your AI credits.</p>
+        <p className="auth-switch">Open the link in that email, then log in to grab your AI credits.</p>
         {error && (
           <p className="form-error" role="alert">
             {error}
@@ -70,7 +77,7 @@ export default function RegisterPage() {
         )}
         {resend === "sent" ? (
           <p className="form-note" role="status">
-            Sent a fresh link. Check spam if it's not there in a minute.
+            Sent a fresh link. Check spam if it&apos;s not there in a minute.
           </p>
         ) : (
           <p className="auth-switch">
@@ -80,8 +87,8 @@ export default function RegisterPage() {
             </button>
           </p>
         )}
-        <div className="label-actions">
-          <Link to="/login" state={location.state} className="btn btn-ink">
+        <div className="auth-actions">
+          <Link to="/login" state={location.state} className="btn btn-primary">
             Go to log in
           </Link>
         </div>
@@ -91,12 +98,12 @@ export default function RegisterPage() {
 
   return (
     <AuthShell
-      title="Join the borg"
+      title="Join BORGwithUS"
       lede="A free account unlocks BORG AI with five credits a day, three names a day on the wall, and a vote on the leaderboard."
     >
       <form className="auth-form" onSubmit={submit}>
-        <label className="label-row">
-          <span className="label-key">Name</span>
+        <label className="field-group">
+          <span className="field-label">Name</span>
           <input
             className="field-input"
             type="text"
@@ -106,13 +113,13 @@ export default function RegisterPage() {
             required
           />
         </label>
-        <label className="label-row">
-          <span className="label-key">Email</span>
+        <label className="field-group">
+          <span className="field-label">Email</span>
           <input className="field-input" type="email" name="email" autoComplete="email" required />
         </label>
         <div className="field-pair">
-          <label className="label-row">
-            <span className="label-key">Password</span>
+          <label className="field-group">
+            <span className="field-label">Password</span>
             <input
               className="field-input"
               type="password"
@@ -122,8 +129,8 @@ export default function RegisterPage() {
               required
             />
           </label>
-          <label className="label-row">
-            <span className="label-key">Confirm</span>
+          <label className="field-group">
+            <span className="field-label">Confirm</span>
             <input
               className="field-input"
               type="password"
@@ -139,8 +146,8 @@ export default function RegisterPage() {
             {error}
           </p>
         )}
-        <div className="label-actions">
-          <button type="submit" className="btn btn-ink" disabled={busy}>
+        <div className="auth-actions">
+          <button type="submit" className="btn btn-primary" disabled={busy}>
             {busy ? "Signing up…" : "Sign up"}
           </button>
         </div>

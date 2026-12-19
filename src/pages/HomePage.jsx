@@ -1,23 +1,20 @@
-import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
-import { useBorgs } from "../context/BorgsContext";
 import About from "../components/About";
 import AiGenerator from "../components/AiGenerator";
+import BackToTop from "../components/BackToTop";
 import Borg from "../components/Borg";
+import BorgAiCta from "../components/BorgAiCta";
+import ErrorBoundary from "../components/ErrorBoundary";
 import Footer from "../components/Footer";
 import Home from "../components/Home";
 import Leaderboard from "../components/Leaderboard";
-import Marquee from "../components/Marquee";
-import NavBar from "../components/Navbar";
 import Recipe from "../components/Recipe";
 import SubmitBorg from "../components/SubmitBorg";
-import { getGeneratorVariant, logGeneratorEvent } from "../lib/generatorExperiment";
+import { logGeneratorEvent, setRenderedGeneratorVariant } from "../lib/generatorExperiment";
 
-// Only the jug group downloads the configurator (its code, CSS and renderer).
 const JugConfigurator = lazy(() => import("../components/JugConfigurator"));
 
-// Logs the A/B test's "view" once the generator's top is 40% of the way up the screen, the same
-// point for both layouts, so visitors who never scroll down to it don't count.
 function useGeneratorView(ref) {
   useEffect(() => {
     const node = ref.current;
@@ -37,48 +34,79 @@ function useGeneratorView(ref) {
 }
 
 export default function HomePage() {
-  const { hash } = useLocation();
-  const { featured } = useBorgs();
-  const [variant] = useState(getGeneratorVariant);
+  const { hash, search } = useLocation();
+  const forceClassic = new URLSearchParams(search).get("gen") === "classic";
   const generatorRef = useRef(null);
+
+  useEffect(() => {
+    setRenderedGeneratorVariant(forceClassic ? "classic" : "jug");
+  }, [forceClassic]);
+
   useGeneratorView(generatorRef);
 
-  // Coming back from /login with a target like "/#ai": jump to that section.
+  // Coming back from /login with a target like "/#ai" or "/#borg": jump to that section.
+  // When JugConfigurator is active, #ai maps to #borg and #borg may mount asynchronously via Suspense.
   useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
-  }, [hash]);
+    if (!hash) return undefined;
+    const rawTarget = hash.slice(1);
+    const targetId = !forceClassic && rawTarget === "ai" ? "borg" : rawTarget;
+    if (!targetId) return undefined;
+
+    const scrollToTarget = () => {
+      const el = document.getElementById(targetId);
+      if (!el) return false;
+      el.scrollIntoView();
+      return true;
+    };
+
+    if (scrollToTarget()) return undefined;
+    if (typeof MutationObserver === "undefined") return undefined;
+
+    const observer = new MutationObserver(() => {
+      if (scrollToTarget()) {
+        observer.disconnect();
+        clearTimeout(timeoutId);
+      }
+    });
+    observer.observe(generatorRef.current ?? document.body, { childList: true, subtree: true });
+    const timeoutId = setTimeout(() => observer.disconnect(), 5000);
+
+    return () => {
+      observer.disconnect();
+      clearTimeout(timeoutId);
+    };
+  }, [hash, forceClassic]);
 
   return (
     <>
-      <NavBar />
       <main>
         <Home />
-        {featured.length > 0 && (
-          <Marquee
-            className="names"
-            items={featured}
-            href="#borg"
-            label="Generate your own borg name"
-          />
-        )}
         <About />
         <Recipe />
-        {variant === "jug" ? (
-          <div ref={generatorRef} className="wrap jug-generators">
-            <Suspense fallback={<div className="jug-placeholder" aria-hidden="true" />}>
-              <JugConfigurator />
-            </Suspense>
-          </div>
-        ) : (
+        <BorgAiCta />
+        {forceClassic ? (
           <div ref={generatorRef} className="wrap generators">
             <Borg />
             <AiGenerator />
+          </div>
+        ) : (
+          <div ref={generatorRef} className="wrap jug-generators">
+            <ErrorBoundary
+              inline
+              title="Couldn't load the jug builder"
+              message="The interactive BORG builder failed to load. Reload the page to try again."
+            >
+              <Suspense fallback={<div className="jug-placeholder" aria-hidden="true" />}>
+                <JugConfigurator />
+              </Suspense>
+            </ErrorBoundary>
           </div>
         )}
         <SubmitBorg />
         <Leaderboard />
       </main>
       <Footer />
+      <BackToTop />
     </>
   );
 }

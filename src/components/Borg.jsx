@@ -6,10 +6,10 @@ import LikeButton from "./LikeButton";
 
 // Never hand back the value already on screen, so every click visibly changes.
 export function pickDifferent(list, current) {
-  if (list.length < 2) return list[0];
-  let next = current;
-  while (next === current) next = list[Math.floor(Math.random() * list.length)];
-  return next;
+  if (!Array.isArray(list) || list.length === 0) return undefined;
+  const candidates = list.filter((item) => item !== current);
+  if (candidates.length === 0) return list[0];
+  return candidates[Math.floor(Math.random() * candidates.length)];
 }
 
 export default function Borg() {

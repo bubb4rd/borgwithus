@@ -27,11 +27,11 @@ const PHOTOS = {
 };
 export const CLEAR = "clear";
 
-const MARKER_FONT = '"Permanent Marker", "Comic Sans MS", cursive';
-const DISPLAY_FONT = 'Anton, Impact, "Arial Narrow Bold", sans-serif';
+const MARKER_FONT = '"Permanent Marker", "Segoe Print", cursive';
+const DISPLAY_FONT = 'Gabarito, system-ui, -apple-system, "Segoe UI", sans-serif';
 const MONO_FONT = '"Space Mono", ui-monospace, Menlo, Consolas, monospace';
-const PAPER = "#f3eee2";
-const INK = "#0f0e12";
+const PAPER = "#ffffff";
+const INK = "#0f172a";
 
 // MiO goes in at the neck, in scene pixels.
 const POUR_ORIGIN = { x: 540, y: 160 };
@@ -41,6 +41,7 @@ const FACE = { x: 540, y: 860, width: 470, height: 380, angle: (-3 * Math.PI) / 
 
 const photoPromises = new Map();
 let fontsPromise = null;
+const FONT_WAIT_MS = 2000;
 
 function loadImage(src) {
   return new Promise((resolve, reject) => {
@@ -80,27 +81,42 @@ export async function loadJugAssets() {
       document.fonts.load(`700 24px ${MONO_FONT}`),
     ]).catch(() => null);
   }
-  const assets = { photos: new Map(), pour: document.createElement("canvas") };
-  await Promise.all([loadFlavourPhoto(assets, CLEAR), fontsPromise]);
+  const pour = document.createElement("canvas");
+  pour.width = SCENE.width;
+  pour.height = SCENE.height;
+  const assets = { photos: new Map(), pour };
+  const waitFonts = fontsPromise
+    ? Promise.race([fontsPromise, new Promise((resolve) => setTimeout(resolve, FONT_WAIT_MS))])
+    : null;
+  await Promise.all([loadFlavourPhoto(assets, CLEAR), waitFonts]);
   Object.keys(PHOTOS).forEach((key) => loadFlavourPhoto(assets, key).catch(() => null));
   return assets;
 }
 
 function photo(assets, key) {
-  return assets.photos.get(key) ?? assets.photos.get(CLEAR);
+  return assets?.photos?.get(key) ?? assets?.photos?.get(CLEAR) ?? null;
 }
 
 // The new photo blooming out from the neck over the old one as `pour` goes 0 → 1.
 function paintPour(ctx, assets, from, to, pour) {
   const { width, height } = SCENE;
-  ctx.drawImage(photo(assets, pour >= 1 ? to : from), 0, 0, width, height);
+  const baseImage = photo(assets, pour >= 1 ? to : from);
+  if (!baseImage) return;
+  ctx.drawImage(baseImage, 0, 0, width, height);
   if (pour <= 0 || pour >= 1 || from === to) return;
 
-  const layer = assets.pour;
-  layer.width = width;
-  layer.height = height;
+  const targetImage = photo(assets, to);
+  const layer = assets?.pour;
+  if (!targetImage || !layer) return;
+  if (layer.width !== width || layer.height !== height) {
+    layer.width = width;
+    layer.height = height;
+  }
   const lctx = layer.getContext("2d");
-  lctx.drawImage(photo(assets, to), 0, 0, width, height);
+  if (!lctx) return;
+  lctx.globalCompositeOperation = "source-over";
+  lctx.clearRect(0, 0, width, height);
+  lctx.drawImage(targetImage, 0, 0, width, height);
   const reach = 1500 * pour;
   const bloom = lctx.createRadialGradient(POUR_ORIGIN.x, POUR_ORIGIN.y, 0, POUR_ORIGIN.x, POUR_ORIGIN.y, reach);
   bloom.addColorStop(0, "rgba(0,0,0,1)");
@@ -181,20 +197,34 @@ function writeName(ctx, name, write) {
   let budget = total * Math.min(1, write);
   const top = -((lines.length - 1) * lineHeight) / 2;
 
-  lines.forEach((line, i) => {
-    if (budget <= 0) return;
-    const width = widths[i];
-    const shown = Math.min(width, budget);
-    budget -= width;
-    const y = top + i * lineHeight;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(-width / 2 - size, y - lineHeight, shown + size, lineHeight * 2);
-    ctx.clip();
-    ctx.strokeText(line, 0, y);
-    ctx.fillText(line, 0, y);
-    ctx.restore();
-  });
+  if (write >= 1) {
+    lines.forEach((line, i) => {
+      const y = top + i * lineHeight;
+      ctx.strokeText(line, 0, y);
+      ctx.fillText(line, 0, y);
+    });
+  } else {
+    lines.forEach((line, i) => {
+      if (budget <= 0) return;
+      const width = widths[i];
+      const fullyShown = budget >= width;
+      const shown = Math.min(width, budget);
+      budget -= width;
+      const y = top + i * lineHeight;
+      if (fullyShown) {
+        ctx.strokeText(line, 0, y);
+        ctx.fillText(line, 0, y);
+      } else {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(-width / 2 - size, y - lineHeight, shown + size, lineHeight * 2);
+        ctx.clip();
+        ctx.strokeText(line, 0, y);
+        ctx.fillText(line, 0, y);
+        ctx.restore();
+      }
+    });
+  }
   ctx.restore();
 }
 
@@ -204,6 +234,7 @@ function writeName(ctx, name, write) {
  *   null), marks (draw the saved image's corner marks) }
  */
 export function drawScene(ctx, assets, frame) {
+  if (!ctx) return;
   const { width, height } = SCENE;
   ctx.save();
   ctx.clearRect(0, 0, width, height);
@@ -243,7 +274,9 @@ export async function renderJugImage(assets, frame) {
   const canvas = document.createElement("canvas");
   canvas.width = SCENE.width;
   canvas.height = SCENE.height;
-  drawScene(canvas.getContext("2d"), assets, { ...frame, from: key, to: key, pour: 1, write: 1, marks: true });
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Couldn't initialize the image renderer.");
+  drawScene(ctx, assets, { ...frame, from: key, to: key, pour: 1, write: 1, marks: true });
   return new Promise((resolve, reject) =>
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error("Couldn't make the image."))),

@@ -1,25 +1,39 @@
 {
-  "short_name": "BORG",
-  "name": "BORG WITH US",
+  "short_name": "BORGwithUS",
+  "name": "BORGwithUS",
+  "description": "One gallon jug, three ingredients, and a name nobody forgets. Get the recipe and build your BORG.",
   "icons": [
     {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
       "src": "favicon.ico",
-      "sizes": "64x64 48x48 32x32 24x24 16x16",
+      "sizes": "48x48 32x32 16x16",
       "type": "image/x-icon"
     },
     {
       "src": "logo192.png",
+      "sizes": "192x192",
       "type": "image/png",
-      "sizes": "192x192"
+      "purpose": "any"
     },
     {
       "src": "logo512.png",
+      "sizes": "512x512",
       "type": "image/png",
-      "sizes": "512x512"
+      "purpose": "any"
+    },
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#0f0e12",
-  "background_color": "#0f0e12"
+  "theme_color": "#0066cc",
+  "background_color": "#ffffff"
 }
