@@ -5,7 +5,44 @@
 .borgs {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.borgs-list-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.borgs-list-bar {
+  margin-bottom: 0;
+}
+
+.borgs-source-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.borgs-source-bar .dash-seg {
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.borgs-source-bar .dash-seg::-webkit-scrollbar {
+  display: none;
 }
 
 .borgs-sr {
@@ -313,6 +350,29 @@
 }
 
 @media (max-width: 640px) {
+  .borgs-list-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.65rem;
+  }
+
+  .borgs-source-bar {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .borgs-source-bar .dash-seg {
+    flex: 1 1 auto;
+    border-radius: var(--radius-pill);
+  }
+
+  .borgs-source-bar .dash-seg button {
+    flex: 1 0 auto;
+    min-height: 30px;
+    padding: 0 0.55rem;
+    font-size: 0.78rem;
+  }
+
   .borgs-add-form {
     grid-template-columns: minmax(0, 1fr);
   }
