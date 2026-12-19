@@ -8,8 +8,8 @@ export const MAX_DAYS = 90;
 
 export const KINDS = [
   { key: "borg", label: "Borg", tone: "borg" },
-  { key: "mio", label: "Mio", tone: "mio" },
   { key: "ai", label: "BORG AI", tone: "ai" },
+  { key: "mio", label: "Mio", tone: "mio" },
 ];
 
 const TOTAL_KEYS = [

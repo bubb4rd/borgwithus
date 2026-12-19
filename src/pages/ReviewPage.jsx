@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import { supabase } from "../lib/supabase";
 import { timeAgo } from "../lib/timeAgo";
 import { AdminLoading, AdminPageState } from "./admin/AdminLoading";
+import { SegmentedBar } from "./admin/charts";
 import "./admin/AdminPage.css";
 
 const STATUS_COPY = {
@@ -241,12 +242,22 @@ export default function ReviewPage() {
         <aside className="review-sidebar">
           <div className="dash-kpi-hero">
             <TroubleMark className="dash-kpi-watermark" size={120} />
-            <p className="dash-kpi-hero-label">Reviewed this session</p>
+            <div className="dash-kpi-top">
+              <p className="dash-kpi-hero-label">Reviewed this session</p>
+              <span className="dash-kpi-scrub-tag">{progressPct}%</span>
+            </div>
             <p className="dash-kpi-hero-value">
               {reviewedCount} of {totalSession}
             </p>
-            <div className="review-progress-bar" aria-hidden="true">
-              <span style={{ width: `${progressPct}%` }} />
+            <div className="review-progress-led">
+              <SegmentedBar
+                variant="led"
+                value={progressPct}
+                max={100}
+                segments={18}
+                inverted
+                label={`${progressPct}% of session reviewed`}
+              />
             </div>
             <p className="dash-kpi-hero-sub">
               {sessionStats.approved} approved · {sessionStats.rejected} rejected · {queue.rows.length} left

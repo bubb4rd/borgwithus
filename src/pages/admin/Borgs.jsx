@@ -671,32 +671,6 @@ export default function Borgs() {
 
   return (
     <>
-      <div className="dash-section-bar">
-        <h2 className="dash-section-title">Every BORG</h2>
-        <div className="dash-controls">
-          <Seg
-            label="Filter by source"
-            value={source}
-            onChange={setSource}
-            options={[
-              { key: "all", label: `All ${fmt(all.length)}` },
-              ...SOURCE_ORDER.map((key) => ({
-                key,
-                label: `${SOURCES[key].label} ${fmt(countSource(key))}`,
-              })),
-            ]}
-          />
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={load}
-            disabled={loading}
-          >
-            {loading ? "Loading…" : "Refresh"}
-          </button>
-        </div>
-      </div>
-
       <datalist id={CATEGORY_LIST_ID}>
         {suggestions.map((name) => (
           <option key={name} value={name} />
@@ -724,7 +698,49 @@ export default function Borgs() {
       <div className={`dash-body borgs${loading ? " is-loading" : ""}`} aria-busy={loading}>
         <AddBorgCard onAdd={add} />
 
-        <Panel>
+        <div className="borgs-list-section">
+          <div className="dash-section-bar borgs-list-bar">
+            <h2 className="dash-section-title">Every BORG</h2>
+            <div className="borgs-source-bar">
+              <Seg
+                label="Filter by source"
+                value={source}
+                onChange={setSource}
+                options={[
+                  { key: "all", label: `All ${fmt(all.length)}` },
+                  ...SOURCE_ORDER.map((key) => ({
+                    key,
+                    label: `${SOURCES[key].label} ${fmt(countSource(key))}`,
+                  })),
+                ]}
+              />
+              <button
+                type="button"
+                className={`dash-refresh-icon${loading ? " is-spinning" : ""}`}
+                onClick={load}
+                disabled={loading}
+                aria-label={loading ? "Refreshing BORG library" : "Refresh BORG library"}
+                title={loading ? "Refreshing…" : "Refresh"}
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                  <path d="M21 3v6h-6" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <Panel>
           <div className="borgs-filters">
             <input
               className="studio-input borgs-search"
@@ -839,6 +855,7 @@ export default function Borgs() {
             Showing {fmt(shown.length)} of {fmt(all.length)} names
           </p>
         </Panel>
+        </div>
       </div>
 
       {/* Delete confirmation modal matching Admin Redesign v2 */}

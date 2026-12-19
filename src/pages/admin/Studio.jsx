@@ -3,6 +3,7 @@ import ThumbIcon from "../../components/ThumbIcon";
 import { useBorgs } from "../../context/BorgsContext";
 import { timeAgo } from "../../lib/timeAgo";
 import { fmt, fmtDateTime, fmtDec, fmtPct, ratio } from "./metrics";
+import { SegmentedBar } from "./charts";
 import { AdminIdle, AdminLoading, AdminPageState } from "./AdminLoading";
 import { Empty, Panel } from "./Panel";
 import * as api from "./studioApi";
@@ -76,9 +77,9 @@ function Ago({ iso }) {
   );
 }
 
-function Seg({ label, options, value, onChange }) {
+function Seg({ label, options, value, onChange, className = "" }) {
   return (
-    <div className="dash-seg" role="group" aria-label={label}>
+    <div className={`dash-seg${className ? ` ${className}` : ""}`} role="group" aria-label={label}>
       {options.map((option) => (
         <button
           key={option.key}
@@ -95,23 +96,21 @@ function Seg({ label, options, value, onChange }) {
   );
 }
 
-function VersionSelect({ label, prompts, value, onChange }) {
+function VersionSelect({ id, prompts, value, onChange }) {
   return (
-    <label className="studio-field is-inline">
-      <span>{label}</span>
-      <select
-        className="studio-input"
-        value={value ?? ""}
-        onChange={(event) => onChange(prompts.find((p) => String(p.id) === event.target.value)?.id ?? null)}
-      >
-        {[...prompts].reverse().map((prompt) => (
-          <option key={prompt.id} value={prompt.id}>
-            {versionLabel(prompt)}
-            {prompt.is_live ? " (live)" : ""}
-          </option>
-        ))}
-      </select>
-    </label>
+    <select
+      id={id}
+      className="studio-input studio-version-select"
+      value={value ?? ""}
+      onChange={(event) => onChange(prompts.find((p) => String(p.id) === event.target.value)?.id ?? null)}
+    >
+      {[...prompts].reverse().map((prompt) => (
+        <option key={prompt.id} value={prompt.id}>
+          {versionLabel(prompt)}
+          {prompt.is_live ? " (live)" : ""}
+        </option>
+      ))}
+    </select>
   );
 }
 
@@ -568,18 +567,26 @@ function BatchColumn({
   const kept = run ? new Set(run.pairs.map((pair) => api.nameKey(pair.original))).size : 0;
   const missing = run ? Math.max(0, api.BATCH_SIZE - kept - run.lost.length) : 0;
 
+  const selectId = `studio-version-${tag.toLowerCase()}`;
+
   // Clicking or tabbing into a column points the keyboard shortcuts at it.
   return (
     <div className={`studio-col${active ? " is-active" : ""}`} onPointerDown={onActivate} onFocus={onActivate}>
       <div className="studio-col-head">
-        <VersionSelect label={tag} prompts={prompts} value={promptId} onChange={onPick} />
+        <label htmlFor={selectId} className="studio-col-tag">
+          {tag}
+        </label>
+        <VersionSelect id={selectId} prompts={prompts} value={promptId} onChange={onPick} />
         {prompt &&
           (prompt.is_live ? (
-            <span className="studio-live">Live</span>
+            <span className="studio-live">
+              <span className="studio-live-dot" aria-hidden="true" />
+              Live
+            </span>
           ) : (
             <button
               type="button"
-              className="btn btn-ghost btn-sm"
+              className="btn btn-ghost btn-sm studio-make-live"
               disabled={livePending}
               onClick={() => onMakeLive(prompt)}
             >
@@ -1049,19 +1056,35 @@ function Playground({ isActive = true, prompts, exampleKeys, onRate, onStar, onM
 
 /* ---------- prompt versions ---------- */
 
-/** Good, bad and fixed as one stacked bar, so versions compare at a glance. */
+/** Good, bad and fixed as segmented capsule pills with interactive spotlight. */
 function RatingBar({ ratings }) {
-  const total = ratedTotal(ratings);
+  const [active, setActive] = useState(null);
+  const parts = [
+    { key: "good", label: "Good", tone: "good", value: ratings.good },
+    { key: "fixed", label: "Fixed", tone: "fixed", value: ratings.fixed },
+    { key: "bad", label: "Bad", tone: "bad", value: ratings.bad },
+  ];
   return (
-    <div className="studio-rating">
-      <div className="studio-rating-bar" aria-hidden="true">
-        {total > 0 &&
-          Object.keys(VERDICTS).map(
-            (key) => ratings[key] > 0 && <span key={key} className={`is-${key}`} style={{ flexGrow: ratings[key] }} />
-          )}
-      </div>
-      <p>
-        {fmt(ratings.good)} good · {fmt(ratings.bad)} bad · {fmt(ratings.fixed)} fixed
+    <div className="studio-rating" onMouseLeave={() => setActive(null)}>
+      <SegmentedBar
+        parts={parts}
+        variant="pills"
+        activeKey={active}
+        onSelect={setActive}
+        label="Prompt ratings breakdown"
+      />
+      <p className="studio-rating-caption">
+        {parts.map((part, idx) => (
+          <React.Fragment key={part.key}>
+            {idx > 0 && <span className="studio-rating-sep">·</span>}
+            <span
+              className={`studio-rating-bit is-${part.key}${active && active !== part.key ? " is-dim" : ""}${active === part.key ? " is-active" : ""}`}
+              onMouseEnter={() => part.value > 0 && setActive(part.key)}
+            >
+              <b>{fmt(part.value)}</b> {part.label.toLowerCase()}
+            </span>
+          </React.Fragment>
+        ))}
       </p>
     </div>
   );
@@ -2019,8 +2042,15 @@ function TrainingData({ prompt }) {
         </Empty>
       ) : (
         <>
-          <div className="studio-meter" role="img" aria-label={`${count} of ${TRAINING_TARGET} pairs`}>
-            <span style={{ width: `${Math.min(100, (count / TRAINING_TARGET) * 100)}%` }} />
+          <div className="studio-meter-wrap">
+            <SegmentedBar
+              variant="led"
+              value={count}
+              max={TRAINING_TARGET}
+              tone={count >= TRAINING_TARGET ? "good" : "borg"}
+              segments={28}
+              label={`${count} of ${TRAINING_TARGET} pairs`}
+            />
           </div>
           <p className="studio-stats">
             <span>
@@ -2208,17 +2238,38 @@ export default function Studio() {
 
   return (
     <div className="studio">
-      <div className="dash-section-bar">
+      <div className="dash-section-bar studio-section-bar">
         <h2 className="dash-section-title">{subtabTitle}</h2>
-        <div className="dash-controls">
-          <Seg label="Studio views" value={subtab} onChange={setSubtab} options={SUBTABS} />
+        <div className="dash-controls studio-section-controls">
+          <Seg
+            className="studio-subtabs"
+            label="Studio views"
+            value={subtab}
+            onChange={setSubtab}
+            options={SUBTABS}
+          />
           <button
             type="button"
-            className="btn btn-secondary btn-sm dash-refresh"
+            className={`dash-refresh-icon${status === "loading" ? " is-spinning" : ""}`}
             onClick={load}
             disabled={status === "loading"}
+            aria-label={status === "loading" ? "Refreshing AI BORG Studio" : "Refresh AI BORG Studio"}
+            title={status === "loading" ? "Refreshing…" : "Refresh"}
           >
-            {status === "loading" ? "Loading…" : "Refresh"}
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <path d="M21 3v6h-6" />
+            </svg>
           </button>
         </div>
       </div>
