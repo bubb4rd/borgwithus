@@ -1,18 +1,30 @@
 import React from "react";
+import useReveal from "../lib/useReveal";
 import TroubleMark from "./TroubleMark";
 
 const ACRONYM = ["Black", "Out", "Rage", "Gallon"];
 
 export default function About() {
+  const [revealRef, visible] = useReveal();
+
   return (
-    <section id="what" className="what">
+    <section
+      ref={revealRef}
+      id="what"
+      className={`what reveal-group${visible ? " is-visible" : ""}`}
+    >
       <div className="wrap">
         <div className="what-grid">
-          <div className="acronym-card">
+          <div className="acronym-card reveal-scale">
             <TroubleMark className="acronym-watermark" size={116} />
             <h2 className="acronym" aria-label="Black Out Rage Gallon">
-              {ACRONYM.map((word) => (
-                <span className="acronym-word" key={word} aria-hidden="true">
+              {ACRONYM.map((word, i) => (
+                <span
+                  className="acronym-word reveal-line"
+                  style={{ "--reveal-delay": `${140 + i * 75}ms` }}
+                  key={word}
+                  aria-hidden="true"
+                >
                   <span className="acronym-initial">{word[0]}</span>
                   {word.slice(1)}
                 </span>
@@ -20,7 +32,7 @@ export default function About() {
             </h2>
           </div>
 
-          <div className="what-copy">
+          <div className="what-copy reveal reveal-d2">
             <p className="what-lede">
               BORG is no ordinary concoction. It is the elixir of the gods, meticulously crafted to
               transcend the boundaries of taste and sensation.
