@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { supabase } from "../../lib/supabase";
+import { AdminLoading } from "./AdminLoading";
 import { Empty, Panel } from "./Panel";
 import { fmt, fmtDateTime, fmtPct } from "./metrics";
 
@@ -159,14 +160,18 @@ function Verdict({ variants }) {
 // dashboard refreshes. The test counts from the moment an admin starts it (start_generator_ab), so
 // testing done before launch, even the same day, stays out.
 export default function GeneratorAb({ loadedAt }) {
-  const [state, setState] = useState({ data: null, error: null });
+  const [state, setState] = useState({ status: "loading", data: null, error: null });
   const [range, setRange] = useState({ from: "", to: "" });
   const [starts, setStarts] = useState(0);
+  const [reloadCount, setReloadCount] = useState(0);
   const [starting, setStarting] = useState(false);
+  const [confirmRestart, setConfirmRestart] = useState(false);
+  const restartDialogRef = useRef(null);
   const latest = useRef(0);
 
   useEffect(() => {
     const id = ++latest.current;
+    setState((current) => ({ ...current, status: "loading", error: null }));
     supabase
       .rpc("get_generator_ab", { p_from: range.from || null, p_to: range.to || null })
       .then(
@@ -177,20 +182,39 @@ export default function GeneratorAb({ loadedAt }) {
         if (id !== latest.current) return;
         setState((current) =>
           result.error
-            ? { ...current, error: result.error.message || "Request failed" }
-            : { data: normalize(result.data), error: null }
+            ? { ...current, status: "error", error: result.error.message || "Request failed" }
+            : { status: "ready", data: normalize(result.data), error: null }
         );
       });
-  }, [range, loadedAt, starts]);
+  }, [range, loadedAt, starts, reloadCount]);
 
-  const start = async () => {
-    const restart = Boolean(state.data?.startedAt);
-    if (restart && !window.confirm("Restart the count? Everything before now drops out of the results.")) return;
+  useEffect(() => {
+    const dialog = restartDialogRef.current;
+    if (!dialog) return;
+    if (confirmRestart && !dialog.open) dialog.showModal();
+    else if (!confirmRestart && dialog.open) dialog.close();
+  }, [confirmRestart]);
+
+  const runStart = async () => {
+    setConfirmRestart(false);
     setStarting(true);
-    const { error: startError } = await supabase.rpc("start_generator_ab");
-    setStarting(false);
-    if (startError) setState((current) => ({ ...current, error: startError.message || "Request failed" }));
-    else setStarts((n) => n + 1);
+    try {
+      const { error: startError } = await supabase.rpc("start_generator_ab");
+      if (startError) {
+        setState((current) => ({ ...current, error: startError.message || "Request failed" }));
+      } else {
+        setStarts((n) => n + 1);
+      }
+    } catch (err) {
+      setState((current) => ({ ...current, error: err?.message || "Request failed" }));
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  const handleStartClick = () => {
+    if (state.data?.startedAt) setConfirmRestart(true);
+    else runStart();
   };
 
   useEffect(
@@ -200,84 +224,172 @@ export default function GeneratorAb({ loadedAt }) {
     []
   );
 
-  const { data, error } = state;
+  const { status, data, error } = state;
   const empty = data && VARIANTS.every(({ key }) => data.variants[key].visitors === 0);
   const setDate = (field) => (event) => setRange((current) => ({ ...current, [field]: event.target.value }));
 
   return (
-    <Panel
-      className="dash-ab"
-      title="Generator A/B"
-      sub={
-        data?.from
-          ? `${!range.from && data.startedAt ? `Since ${fmtDateTime(data.startedAt)}` : `From ${data.from}`} to ${data.to} · admins and ?gen= QA visits left out`
-          : "Admins and ?gen= QA visits left out"
-      }
-      aside={
-        <div className="dash-ab-range">
-          {data && (
-            <button type="button" className="dash-legend-item is-on" onClick={start} disabled={starting}>
-              {data.startedAt ? "Restart the count" : "Start the test now"}
+    <>
+      <Panel
+        className="dash-ab"
+        title="Generator A/B"
+        sub={
+          data?.from
+            ? `${!range.from && data.startedAt ? `Since ${fmtDateTime(data.startedAt)}` : `From ${data.from}`} to ${data.to} · admins and ?gen= QA visits left out`
+            : "Admins and ?gen= QA visits left out"
+        }
+        aside={
+          <div className="dash-ab-range">
+            {data && (
+              <button
+                type="button"
+                className={`btn ${data.startedAt ? "btn-secondary" : "btn-primary"} btn-sm`}
+                onClick={handleStartClick}
+                disabled={starting}
+              >
+                {starting
+                  ? data.startedAt
+                    ? "Restarting…"
+                    : "Starting…"
+                  : data.startedAt
+                    ? "Restart the count"
+                    : "Start the test now"}
+              </button>
+            )}
+            <label>
+              From
+              <input type="date" value={range.from} max={range.to || undefined} onChange={setDate("from")} />
+            </label>
+            <label>
+              To
+              <input type="date" value={range.to} min={range.from || undefined} onChange={setDate("to")} />
+            </label>
+            {(range.from || range.to) && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setRange({ from: "", to: "" })}
+              >
+                Whole test
+              </button>
+            )}
+          </div>
+        }
+      >
+        {error && (
+          <div className="dash-banner is-error" role="alert">
+            <span>Couldn&apos;t load the A/B numbers ({error}).</span>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setReloadCount((n) => n + 1)}
+            >
+              Retry
             </button>
-          )}
-          <label>
-            From
-            <input type="date" value={range.from} max={range.to || undefined} onChange={setDate("from")} />
-          </label>
-          <label>
-            To
-            <input type="date" value={range.to} min={range.from || undefined} onChange={setDate("to")} />
-          </label>
-          {(range.from || range.to) && (
-            <button type="button" className="dash-legend-item is-on" onClick={() => setRange({ from: "", to: "" })}>
-              Whole test
-            </button>
-          )}
-        </div>
-      }
-    >
-      {error && <Empty>Couldn't load the A/B numbers ({error}).</Empty>}
-      {data && !data.startedAt && (
-        <p className="dash-note dash-ab-unstarted">
-          Not started: these numbers include anything logged before launch. Press <b>Start the test now</b> once
-          the jug is live.
-        </p>
-      )}
-      {!data ? (
-        !error && <Empty>Counting…</Empty>
-      ) : empty ? (
-        <Empty>No generator views logged in this range.</Empty>
-      ) : (
-        <>
-          <Verdict variants={data.variants} />
-          <div className="dash-table-scroll">
-            <table className="dash-table">
-              <thead>
-                <tr>
-                  <th scope="col">Metric</th>
-                  {VARIANTS.map(({ key, label }) => (
-                    <th key={key} scope="col">
-                      {label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {ROWS.map((row) => (
-                  <tr key={row.label}>
-                    <th scope="row">{row.label}</th>
-                    {VARIANTS.map(({ key }) => (
-                      <td key={key} className={row.strong ? "is-strong" : ""}>
-                        {row.value(data.variants[key], key)}
-                      </td>
+          </div>
+        )}
+        {data && !data.startedAt && (
+          <div className="dash-banner is-quiet" role="status">
+            <span>
+              Not started: these numbers include anything logged before launch. Press <b>Start the test now</b> once
+              the jug is live.
+            </span>
+          </div>
+        )}
+        {!data ? (
+          status === "loading" && <AdminLoading inline label="Loading generator A/B…" />
+        ) : empty ? (
+          <Empty>No generator views logged in this range.</Empty>
+        ) : (
+          <>
+            <Verdict variants={data.variants} />
+            <div className="dash-table-scroll">
+              <table className="dash-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Metric</th>
+                    {VARIANTS.map(({ key, label }) => (
+                      <th key={key} scope="col">
+                        {label}
+                      </th>
                     ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {ROWS.map((row) => (
+                    <tr key={row.label}>
+                      <th scope="row">{row.label}</th>
+                      {VARIANTS.map(({ key }) => (
+                        <td key={key} className={row.strong ? "is-strong" : ""}>
+                          {row.value(data.variants[key], key)}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </Panel>
+
+      <dialog
+        ref={restartDialogRef}
+        className="bwu-dialog"
+        onCancel={(event) => {
+          event.preventDefault();
+          setConfirmRestart(false);
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) setConfirmRestart(false);
+        }}
+      >
+        {confirmRestart && (
+          <div className="bwu-modal-card">
+            <div className="bwu-modal-head">
+              <div>
+                <p className="bwu-modal-eyebrow is-danger">Generator A/B</p>
+                <h2 className="bwu-modal-title">Restart the count?</h2>
+              </div>
+              <button
+                type="button"
+                className="bwu-modal-close"
+                aria-label="Close"
+                onClick={() => setConfirmRestart(false)}
+              >
+                ×
+              </button>
+            </div>
+            <div className="bwu-modal-body">
+              <p>Everything logged before now will drop out of the results.</p>
+              {data?.startedAt && (
+                <div className="bwu-modal-box">
+                  <p className="dash-note">
+                    Current count started <b>{fmtDateTime(data.startedAt)}</b>.
+                  </p>
+                </div>
+              )}
+            </div>
+            <div className="bwu-modal-actions">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setConfirmRestart(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger btn-sm"
+                disabled={starting}
+                onClick={runStart}
+              >
+                {starting ? "Restarting…" : "Restart count"}
+              </button>
+            </div>
           </div>
-        </>
-      )}
-    </Panel>
+        )}
+      </dialog>
+    </>
   );
 }

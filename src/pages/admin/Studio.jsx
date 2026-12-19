@@ -1,7 +1,9 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import ThumbIcon from "../../components/ThumbIcon";
 import { useBorgs } from "../../context/BorgsContext";
 import { timeAgo } from "../../lib/timeAgo";
 import { fmt, fmtDateTime, fmtDec, fmtPct, ratio } from "./metrics";
+import { AdminIdle, AdminLoading, AdminPageState } from "./AdminLoading";
 import { Empty, Panel } from "./Panel";
 import * as api from "./studioApi";
 import { dpoLines, sftLines, TRAINING_TARGET, trainingPairs } from "./trainingData";
@@ -53,9 +55,14 @@ const draftFrom = (prompt) => ({
 /** Saves `text` as a file in the browser. */
 function download(filename, text, type) {
   const url = URL.createObjectURL(new Blob([text], { type }));
-  const link = Object.assign(document.createElement("a"), { href: url, download: filename });
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.style.display = "none";
+  document.body.appendChild(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 /** Today as YYYY-MM-DD, for file names. */
@@ -127,9 +134,21 @@ function Tally({ counts, unrated }) {
 
 /* ---------- playground ---------- */
 
+function GoodSeal() {
+  return (
+    <svg className="studio-good-seal" width="20" height="20" viewBox="0 0 24 24" role="img" aria-label="Rated good">
+      <path
+        fill="currentColor"
+        d="M8 3a5 5 0 0 1 8 0 5 5 0 0 1 5 5 5 5 0 0 1 0 8 5 5 0 0 1-5 5 5 5 0 0 1-8 0 5 5 0 0 1-5-5 5 5 0 0 1 0-8 5 5 0 0 1 5-5Z"
+      />
+      <path d="m7.6 12 3 3 5.8-6" fill="none" stroke="white" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 /**
  * One name on offer. The ref exposes what the Playground's keyboard shortcuts need: rate good,
- * open the 👎 or ✏️ form, star, submit or close an open form, and focus the row. Each does what
+ * open the bad or fix form, star, submit or close an open form, and focus the row. Each does what
  * the matching button would, and nothing while that button is disabled.
  */
 const ResultRow = forwardRef(function ResultRow({ pair, rating, starred, current, onRate, onStar, onSelect }, ref) {
@@ -231,15 +250,16 @@ const ResultRow = forwardRef(function ResultRow({ pair, rating, starred, current
       tabIndex={-1}
       aria-current={current || undefined}
       onFocus={onSelect}
-      className={`studio-result${verdict ? ` is-${verdict}` : ""}${pair.swap === false ? " is-tacked" : ""}${
-        current ? " is-current" : ""
-      }`}
+      className={`studio-result${pair.swap === false ? " is-tacked" : ""}${current ? " is-current" : ""}`}
     >
       <div className="studio-result-main">
         <p className="studio-original">
           {pair.original} <SourceChip source={pair.source} swap={pair.swap !== false} />
         </p>
-        <p className={`studio-name${verdict === "fixed" ? " is-struck" : ""}`}>{pair.name}</p>
+        <p className={`studio-name${verdict === "fixed" ? " is-struck" : ""}`}>
+          {pair.name}
+          {verdict === "good" && <GoodSeal />}
+        </p>
         {verdict === "fixed" && <p className="studio-name is-fixed">→ {rating.fixed_name}</p>}
         {verdict && verdict !== "good" && rating.reason && <p className="studio-reason">“{rating.reason}”</p>}
       </div>
@@ -247,17 +267,19 @@ const ResultRow = forwardRef(function ResultRow({ pair, rating, starred, current
         <button
           type="button"
           className="studio-verdict is-good"
+          aria-label="Good"
           aria-pressed={verdict === "good"}
           aria-keyshortcuts="1"
           title="Good"
           disabled={saving || verdict === "good"}
           onClick={rateGood}
         >
-          👍
+          <ThumbIcon filled={verdict === "good"} />
         </button>
         <button
           type="button"
           className="studio-verdict is-bad"
+          aria-label="Bad"
           aria-pressed={verdict === "bad"}
           aria-expanded={open === "bad"}
           aria-keyshortcuts="2"
@@ -265,11 +287,12 @@ const ResultRow = forwardRef(function ResultRow({ pair, rating, starred, current
           disabled={saving}
           onClick={() => toggle("bad")}
         >
-          👎
+          <ThumbIcon down filled={verdict === "bad"} />
         </button>
         <button
           type="button"
           className="studio-verdict is-fixed"
+          aria-label="Fix name"
           aria-pressed={verdict === "fixed"}
           aria-expanded={open === "fixed"}
           aria-keyshortcuts="3"
@@ -277,18 +300,24 @@ const ResultRow = forwardRef(function ResultRow({ pair, rating, starred, current
           disabled={saving}
           onClick={() => toggle("fixed")}
         >
-          ✏️
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M15 5.5 18 2.5a2.12 2.12 0 0 1 3 0l.5.5a2.12 2.12 0 0 1 0 3L6.8 20.7 2 22l1.3-4.8L15 5.5Zm0 0 3.5 3.5" />
+          </svg>
         </button>
+        <span className="studio-verdict-divider" aria-hidden="true" />
         <button
           type="button"
           className="studio-verdict is-star"
+          aria-label={starred ? "In the example pool" : "Add to examples"}
           aria-pressed={starred}
           aria-keyshortcuts="S"
           title={starred ? "In the example pool" : `Add ${shownName} to the examples`}
           disabled={starred || starring || saving}
           onClick={star}
         >
-          ⭐
+          <svg width="18" height="18" viewBox="0 0 24 24" fill={starred ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+            <path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-1Z" />
+          </svg>
         </button>
       </div>
       {open && (
@@ -332,7 +361,7 @@ const ResultRow = forwardRef(function ResultRow({ pair, rating, starred, current
               Cancel
             </button>
             <button type="submit" className="btn btn-acid btn-sm" disabled={!canSubmit}>
-              {saving ? "Saving…" : open === "bad" ? "Save 👎" : "Save fix"}
+              {saving ? "Saving…" : open === "bad" ? "Save rating" : "Save fix"}
             </button>
           </div>
         </form>
@@ -568,20 +597,19 @@ function BatchColumn({
       )}
 
       {!run ? (
-        <Empty></Empty>
+        <AdminIdle inline label="Ready to generate">
+          <p className="dash-note">Enter an optional theme above and press Generate (or G) to test this version.</p>
+        </AdminIdle>
       ) : run.status === "queued" ? (
-        <Empty>Waiting for {run.queuedBehind}: the model server answers one batch at a time.</Empty>
+        <AdminIdle inline live label={`Waiting for ${run.queuedBehind}…`}>
+          <p className="dash-note">The model server answers one batch at a time.</p>
+        </AdminIdle>
       ) : run.status === "loading" ? (
-        <>
-          <p className="dash-note studio-cooking" role="status">
-            Cooking… <Elapsed since={run.startedAt} /> · usually 30–50 s, cut off at 60 s
+        <AdminLoading inline label={`Generating ${api.BATCH_SIZE} names…`}>
+          <p className="dash-note">
+            <Elapsed since={run.startedAt} /> · usually 30–50 s, cut off at 60 s
           </p>
-          <ol className="studio-results is-loading" aria-busy="true" aria-label="Generating">
-            {Array.from({ length: api.BATCH_SIZE }, (_, i) => (
-              <li key={i} className="studio-result is-ghost" />
-            ))}
-          </ol>
-        </>
+        </AdminLoading>
       ) : run.status === "error" ? (
         <>
           <p className="dash-banner is-error" role="alert">
@@ -664,7 +692,7 @@ function KeyLegend({ target }) {
   );
 }
 
-function Playground({ prompts, exampleKeys, onRate, onStar, onMakeLive, livePending }) {
+function Playground({ isActive = true, prompts, exampleKeys, onRate, onStar, onMakeLive, onOpenPrompts, livePending }) {
   const { avoid } = useBorgs();
   const [mode, setMode] = useState("single");
   const [theme, setTheme] = useState("");
@@ -777,7 +805,7 @@ function Playground({ prompts, exampleKeys, onRate, onStar, onMakeLive, livePend
     rows.current.get(latest.current.runs[i].pairs[n].key)?.focus();
   };
 
-  // After a 👍 the highlight moves on to the next unrated name, wrapping round, unless it was moved
+  // After a good rating the highlight moves to the next unrated name, wrapping round, unless it was moved
   // meanwhile. Focus follows it unless it went somewhere else (say, the theme field).
   const advancePast = (i, runSeq, key) => {
     const { runs: now, cursors: at } = latest.current;
@@ -819,6 +847,7 @@ function Playground({ prompts, exampleKeys, onRate, onStar, onMakeLive, livePend
   // Shortcuts work anywhere on the page except while typing, and never with a modifier held.
   const onKey = useRef(null);
   onKey.current = (event) => {
+    if (!isActive) return;
     const el = event.target;
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)) return;
@@ -983,7 +1012,13 @@ function Playground({ prompts, exampleKeys, onRate, onStar, onMakeLive, livePend
       <KeyLegend target={mode === "compare" ? (target === 0 ? "A" : "B") : null} />
 
       {prompts.length === 0 ? (
-        <Empty>No prompt versions yet. Save the first one below.</Empty>
+        <Empty>
+          No prompt versions yet. Create the first one in{" "}
+          <button type="button" className="studio-link" onClick={onOpenPrompts}>
+            Prompt versions
+          </button>
+          .
+        </Empty>
       ) : (
         <div className={`studio-cols${mode === "compare" ? " is-compare" : ""}`}>
           {columns.map((i) => (
@@ -1084,7 +1119,7 @@ function VersionsPanel({ prompts, onEdit, onMakeLive, livePending }) {
   const live = prompts.find((p) => p.is_live);
   return (
     <Panel
-      className="dash-span-main"
+      className="dash-span-full"
       title="Prompt versions"
       aside={
         prompts.length > 0 && (
@@ -1518,7 +1553,7 @@ function PoolAdder({ id, board, error, exampleKeys, onAdd, onClose }) {
           ) : (
             <ol className="studio-adder-list">
               {shown.map((row) => {
-                const [label, title] = BOARD_SOURCES[row.source];
+                const [label, title] = BOARD_SOURCES[row.source] ?? [row.source || "Other", "Board name"];
                 const ticked = picked.has(row.key);
                 return (
                   <li key={row.key} className={`studio-pick${ticked ? " is-picked" : ""}`}>
@@ -1533,8 +1568,10 @@ function PoolAdder({ id, board, error, exampleKeys, onAdd, onClose }) {
                       <span className="studio-pick-main">
                         <span className="dash-row-name">{row.name}</span>
                         <span className="dash-row-meta">
-                          <span className={row.original ? "" : "is-guest"}>{row.original ?? "No original yet"}</span>
-                          <span className={`studio-source is-board-${row.source}`} title={title}>
+                          <span className={row.original ? "" : "studio-pick-missing"}>
+                            {row.original ?? "No original yet"}
+                          </span>
+                          <span className={`studio-source is-board-${row.source ?? "other"}`} title={title}>
                             {label}
                           </span>
                         </span>
@@ -2037,9 +2074,19 @@ export default function Studio() {
   const [state, setState] = useState({ status: "loading", data: null, error: null });
   const [notice, setNotice] = useState(null);
   const [draft, setDraft] = useState(null);
+  const [subtab, setSubtab] = useState("playground");
+  const [confirmLive, setConfirmLive] = useState(null);
   const [livePending, setLivePending] = useState(false);
+  const liveDialogRef = useRef(null);
   const latest = useRef(0);
   const editorRef = useRef(null);
+
+  useEffect(() => {
+    const dialog = liveDialogRef.current;
+    if (!dialog) return;
+    if (confirmLive && !dialog.open) dialog.showModal();
+    else if (!confirmLive && dialog.open) dialog.close();
+  }, [confirmLive]);
 
   const load = useCallback(async () => {
     reloadBorgs();
@@ -2066,13 +2113,22 @@ export default function Studio() {
   }, [load]);
 
   useEffect(() => {
-    if (draft) editorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (draft) {
+      setSubtab("prompts");
+      editorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }, [draft]);
 
   const patch = (update) => setState((current) => (current.data ? { ...current, data: update(current.data) } : current));
 
-  const makeLive = async (prompt) => {
-    if (!window.confirm(`Make ${versionName(prompt)} live? Every BORG AI roll uses it from the next request.`)) return;
+  const makeLive = (prompt) => {
+    setConfirmLive(prompt);
+  };
+
+  const commitMakeLive = async () => {
+    const prompt = confirmLive;
+    if (!prompt) return;
+    setConfirmLive(null);
     setLivePending(true);
     try {
       await api.setLivePrompt(prompt.id);
@@ -2140,16 +2196,25 @@ export default function Studio() {
   const editorDraft = draft ?? (data && prompts.length === 0 ? BLANK_DRAFT : null);
   const editorBase = editorDraft && prompts.find((p) => p.id === editorDraft.baseId);
 
+  if (!data) return <AdminPageState page="AI BORG Studio" status={status} error={error} onRetry={load} />;
+
+  const SUBTABS = [
+    { key: "playground", label: "Playground" },
+    { key: "prompts", label: "Prompt versions" },
+    { key: "examples", label: "Example pool" },
+    { key: "feedback", label: "Ratings & feedback" },
+  ];
+  const subtabTitle = SUBTABS.find((t) => t.key === subtab)?.label ?? "Playground";
+
   return (
-    <>
-      <div className="dash-head">
-        <div>
-          <h1 className="dash-title">Studio</h1>
-        </div>
+    <div className="studio">
+      <div className="dash-section-bar">
+        <h2 className="dash-section-title">{subtabTitle}</h2>
         <div className="dash-controls">
+          <Seg label="Studio views" value={subtab} onChange={setSubtab} options={SUBTABS} />
           <button
             type="button"
-            className="btn btn-acid btn-sm dash-refresh"
+            className="btn btn-secondary btn-sm dash-refresh"
             onClick={load}
             disabled={status === "loading"}
           >
@@ -2161,85 +2226,146 @@ export default function Studio() {
       {notice && (
         <div className={`dash-banner ${notice.tone === "error" ? "is-error" : "is-quiet"}`} role="status">
           <span>{notice.text}</span>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setNotice(null)}>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setNotice(null)}>
             Dismiss
           </button>
         </div>
       )}
 
-      {status === "error" && data && (
+      {status === "error" && (
         <div className="dash-banner is-error" role="alert">
-          <span>Couldn't refresh ({error}). Showing what was loaded before.</span>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={load}>
+          <span>Couldn&apos;t refresh ({error}). Showing previously loaded data.</span>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={load}>
             Retry
           </button>
         </div>
       )}
 
-      {data ? (
-        <div className={`dash-body${status === "loading" ? " is-loading" : ""}`} aria-busy={status === "loading"}>
-          <div className="dash-grid">
+      <div className={`dash-body${status === "loading" ? " is-loading" : ""}`} aria-busy={status === "loading"}>
+        <div className="dash-grid">
+          <div className="dash-span-full studio-tab-panel" hidden={subtab !== "playground"}>
             <Playground
+              isActive={subtab === "playground"}
               prompts={prompts}
               exampleKeys={exampleKeys}
               onRate={rate}
               onStar={star}
               onMakeLive={makeLive}
+              onOpenPrompts={() => setSubtab("prompts")}
               livePending={livePending}
             />
-            <VersionsPanel
-              prompts={prompts}
-              onEdit={(prompt) => setDraft(draftFrom(prompt))}
-              onMakeLive={makeLive}
-              livePending={livePending}
-            />
-            <ExamplePool
-              examples={data.examples}
-              exampleKeys={exampleKeys}
-              board={board}
-              boardError={borgs.status === "error" ? borgs.error : null}
-              onToggle={toggleExample}
-              onAdd={star}
-            />
-            {editorDraft && (
-              <div ref={editorRef} className="dash-span-full">
-                <PromptEditor
-                  key={`${editorDraft.baseId}-${prompts.length}`}
-                  draft={editorDraft}
-                  base={editorBase}
-                  onSave={savePrompt}
-                  onCancel={draft && (() => setDraft(null))}
-                />
+          </div>
+
+          {subtab === "prompts" && (
+            <>
+              <VersionsPanel
+                prompts={prompts}
+                onEdit={(prompt) => setDraft(draftFrom(prompt))}
+                onMakeLive={makeLive}
+                livePending={livePending}
+              />
+              {editorDraft && (
+                <div ref={editorRef} className="dash-span-full">
+                  <PromptEditor
+                    key={`${editorDraft.baseId}-${prompts.length}`}
+                    draft={editorDraft}
+                    base={editorBase}
+                    onSave={savePrompt}
+                    onCancel={draft && (() => setDraft(null))}
+                  />
+                </div>
+              )}
+            </>
+          )}
+
+          {subtab === "examples" && (
+            <div className="dash-span-full">
+              <ExamplePool
+                examples={data.examples}
+                exampleKeys={exampleKeys}
+                board={board}
+                boardError={borgs.status === "error" ? borgs.error : null}
+                onToggle={toggleExample}
+                onAdd={star}
+              />
+            </div>
+          )}
+
+          {subtab === "feedback" && (
+            <>
+              <RatingsLog ratings={data.ratings} prompts={prompts} />
+              {data.feedbackError ? (
+                <p className="dash-banner is-error dash-span-full" role="alert">
+                  Couldn&apos;t load member feedback: {data.feedbackError}
+                </p>
+              ) : (
+                <MemberFeedback rows={data.feedback} exampleKeys={exampleKeys} onStar={star} />
+              )}
+              {trainingPrompt && <TrainingData prompt={trainingPrompt} />}
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Make version live confirmation dialog matching Admin Redesign v2 */}
+      <dialog
+        ref={liveDialogRef}
+        className="bwu-dialog"
+        onCancel={(event) => {
+          event.preventDefault();
+          setConfirmLive(null);
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) setConfirmLive(null);
+        }}
+      >
+        {confirmLive && (
+          <div className="bwu-modal-card">
+            <div className="bwu-modal-head">
+              <div>
+                <p className="bwu-modal-eyebrow">AI BORG Studio / Prompt versions</p>
+                <h2 className="bwu-modal-title">Make {versionName(confirmLive)} live?</h2>
               </div>
-            )}
-            {data.feedbackError ? (
-              <p className="dash-banner is-error dash-span-full" role="alert">
-                Couldn't load member feedback: {data.feedbackError}
-              </p>
-            ) : (
-              <MemberFeedback rows={data.feedback} exampleKeys={exampleKeys} onStar={star} />
-            )}
-            <RatingsLog ratings={data.ratings} prompts={prompts} />
-            {trainingPrompt && <TrainingData prompt={trainingPrompt} />}
+              <button
+                type="button"
+                className="bwu-modal-close"
+                aria-label="Close"
+                onClick={() => setConfirmLive(null)}
+              >
+                ×
+              </button>
+            </div>
+            <div className="bwu-modal-body">
+              <p>All members will use {versionName(confirmLive)} starting with the next BORG AI roll.</p>
+              <div className="bwu-modal-box">
+                <p>
+                  <strong>{versionLabel(confirmLive)}</strong>
+                </p>
+                {live && (
+                  <p className="dash-note">Replaces current live version: {versionLabel(live)}</p>
+                )}
+              </div>
+            </div>
+            <div className="bwu-modal-actions">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setConfirmLive(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={livePending}
+                onClick={commitMakeLive}
+              >
+                Make {versionName(confirmLive)} live
+              </button>
+            </div>
           </div>
-        </div>
-      ) : status === "error" ? (
-        <div className="dash-failed" role="alert">
-          <p className="dash-panel-title">Couldn't load the studio.</p>
-          <p className="dash-note">{error}</p>
-          <button type="button" className="btn btn-acid btn-sm" onClick={load}>
-            Try again
-          </button>
-        </div>
-      ) : (
-        <div className="dash-skeleton" role="status" aria-label="Loading studio">
-          <div className="dash-skeleton-main">
-            <span />
-            <span />
-          </div>
-          <p className="dash-skeleton-text">Warming up the studio…</p>
-        </div>
-      )}
-    </>
+        )}
+      </dialog>
+    </div>
   );
 }

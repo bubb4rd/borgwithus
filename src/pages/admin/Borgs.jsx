@@ -3,6 +3,7 @@ import { useBorgs } from "../../context/BorgsContext";
 import { timeAgo } from "../../lib/timeAgo";
 import * as api from "./borgsApi";
 import { fmt, fmtDateTime } from "./metrics";
+import { AdminPageState } from "./AdminLoading";
 import { Empty, Panel } from "./Panel";
 import "./Studio.css";
 import "./Borgs.css";
@@ -10,10 +11,9 @@ import "./Borgs.css";
 const SOURCES = {
   classic: { label: "Classic", title: "One of the site's own names, or added here" },
   member: { label: "Member", title: "Sent in by a member and approved" },
-  ai: { label: "AI", title: "A BORG AI name rated good or fixed in the AI Borg Studio" },
+  ai: { label: "AI", title: "A BORG AI name rated good or fixed in AI BORG Studio" },
 };
 const SOURCE_ORDER = Object.keys(SOURCES);
-/** Offered in every category field next to the categories already in use. */
 const SUGGESTED_CATEGORIES = [
   "Celebrities",
   "Movies & TV",
@@ -33,7 +33,6 @@ const MAX_NAME = 80;
 const MAX_ORIGINAL = 80;
 const MAX_CATEGORY = 40;
 const COLUMNS = 10;
-/** Columns that sort high-to-low (or newest first) on the first click. */
 const DESCENDING_FIRST = new Set(["likes", "rolls", "added"]);
 
 const byText = (a, b) => {
@@ -59,7 +58,9 @@ function sortRows(rows, { key, dir }) {
 }
 
 function matches(row, needle) {
-  return [row.name, row.original, row.category, row.author].some((value) => value?.toLowerCase().includes(needle));
+  return [row.name, row.original, row.category, row.author].some((value) =>
+    value?.toLowerCase().includes(needle)
+  );
 }
 
 function Seg({ label, value, onChange, options }) {
@@ -125,16 +126,10 @@ function SelectAll({ rows, selected, onChange }) {
   );
 }
 
-/** The add form above the table. New names go in as classics. */
-function AddBorg({ onAdd, onClose }) {
+function AddBorgCard({ onAdd }) {
   const [draft, setDraft] = useState({ name: "", original: "", category: "", featured: false });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
-  const nameRef = useRef(null);
-
-  useEffect(() => {
-    nameRef.current?.focus();
-  }, []);
 
   const set = (field) => (event) => {
     const value = event.target.type === "checkbox" ? event.target.checked : event.target.value;
@@ -146,14 +141,13 @@ function AddBorg({ onAdd, onClose }) {
     event.preventDefault();
     if (saving) return;
     if (!draft.name.trim()) {
-      setError("Give it a name.");
+      setError("Give it a BORG name.");
       return;
     }
     setSaving(true);
     try {
       await onAdd(draft);
       setDraft({ name: "", original: "", category: draft.category, featured: false });
-      nameRef.current?.focus();
     } catch (failure) {
       setError(failure.message);
     }
@@ -163,17 +157,13 @@ function AddBorg({ onAdd, onClose }) {
   return (
     <Panel
       className="borgs-add"
-      title="Add a borg"
-      sub="Goes on the board as a classic: the generator rolls it right away"
-      aside={
-        <button type="button" className="studio-plus is-close" aria-label="Close" onClick={onClose} disabled={saving} />
-      }
+      title="Add a BORG"
+      sub="New classics go straight into the generator."
     >
-      <form className="borgs-add-form" onSubmit={submit} onKeyDown={(event) => event.key === "Escape" && onClose()}>
+      <form className="borgs-add-form" onSubmit={submit}>
         <label className="studio-field">
-          <span>Name</span>
+          <span>BORG name</span>
           <input
-            ref={nameRef}
             className="studio-input"
             value={draft.name}
             maxLength={MAX_NAME}
@@ -206,8 +196,8 @@ function AddBorg({ onAdd, onClose }) {
           <input type="checkbox" className="studio-check" checked={draft.featured} onChange={set("featured")} />
           <span>Featured</span>
         </label>
-        <button type="submit" className="btn btn-acid btn-sm" disabled={saving}>
-          {saving ? "Adding…" : "Add"}
+        <button type="submit" className="btn btn-primary btn-sm" disabled={saving}>
+          {saving ? "Adding…" : "+ Add name"}
         </button>
         {error && (
           <p className="studio-row-error" role="alert">
@@ -245,7 +235,6 @@ function NameCell({ row }) {
   );
 }
 
-/** A row being edited in place: Enter saves, Esc cancels. */
 function EditRow({ row, onSave, onCancel }) {
   const [draft, setDraft] = useState({
     name: row.name,
@@ -279,7 +268,6 @@ function EditRow({ row, onSave, onCancel }) {
     } catch (failure) {
       setError(failure.message);
       setSaving(false);
-      // Back to the name, so Enter retries and Esc cancels.
       nameRef.current?.focus();
     }
   };
@@ -349,10 +337,10 @@ function EditRow({ row, onSave, onCancel }) {
         <Stats row={row} />
         <td className="borgs-actions">
           <div className="borgs-buttons">
-            <button type="button" className="btn btn-acid btn-sm" onClick={save} disabled={saving}>
+            <button type="button" className="btn btn-primary btn-sm" onClick={save} disabled={saving}>
               {saving ? "Saving…" : "Save"}
             </button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={onCancel} disabled={saving}>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={onCancel} disabled={saving}>
               Cancel
             </button>
           </div>
@@ -397,7 +385,7 @@ function ViewRow({ row, ticked, busy, onTick, onEdit, onFeature, onDelete }) {
           className={`borgs-star${row.featured ? " is-on" : ""}`}
           aria-pressed={row.featured}
           aria-label={row.featured ? `Unfeature ${row.name}` : `Feature ${row.name}`}
-          title={row.featured ? "Featured in the home page marquee" : "Feature in the home page marquee"}
+          title={row.featured ? "Featured" : "Feature this BORG"}
           disabled={busy}
           onClick={() => onFeature(row)}
         >
@@ -407,12 +395,12 @@ function ViewRow({ row, ticked, busy, onTick, onEdit, onFeature, onDelete }) {
       <Stats row={row} />
       <td className="borgs-actions">
         <div className="borgs-buttons">
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onEdit(row)} disabled={busy}>
+          <button type="button" className="borgs-action-link" onClick={() => onEdit(row)} disabled={busy}>
             Edit
           </button>
           <button
             type="button"
-            className="btn btn-ghost btn-sm borgs-delete"
+            className="borgs-action-link is-danger"
             onClick={() => onDelete([row])}
             disabled={busy}
           >
@@ -429,10 +417,15 @@ function BulkBar({ rows, hidden, busy, onCategory, onFeature, onDelete, onClear 
   const count = rows.length;
   return (
     <div className="borgs-bulk" role="region" aria-label="Selected borgs">
-      <p className="borgs-bulk-count">
-        <b>{fmt(count)}</b> selected
-        {hidden > 0 && <span> · {fmt(hidden)} hidden by filters</span>}
-      </p>
+      <div className="borgs-bulk-left">
+        <p className="borgs-bulk-count">
+          <b>{fmt(count)}</b> selected
+          {hidden > 0 && <span> · {fmt(hidden)} hidden</span>}
+        </p>
+        <button type="button" className="borgs-action-link" onClick={onClear} disabled={busy}>
+          Clear selection
+        </button>
+      </div>
       <form
         className="borgs-bulk-category"
         onSubmit={(event) => {
@@ -442,30 +435,27 @@ function BulkBar({ rows, hidden, busy, onCategory, onFeature, onDelete, onClear 
       >
         <input
           className="studio-input"
-          aria-label="Category for the selected borgs"
+          aria-label="Category for selected borgs"
           value={category}
           maxLength={MAX_CATEGORY}
           list={CATEGORY_LIST_ID}
-          placeholder="Category"
+          placeholder="Set category…"
           disabled={busy}
           onChange={(event) => setCategory(event.target.value)}
         />
-        <button type="submit" className="btn btn-ghost btn-sm" disabled={busy}>
+        <button type="submit" className="btn btn-secondary btn-sm" disabled={busy}>
           {category.trim() ? "Set category" : "Clear category"}
         </button>
       </form>
       <div className="borgs-bulk-actions">
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => onFeature(rows, true)} disabled={busy}>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => onFeature(rows, true)} disabled={busy}>
           Feature
         </button>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => onFeature(rows, false)} disabled={busy}>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => onFeature(rows, false)} disabled={busy}>
           Unfeature
         </button>
-        <button type="button" className="btn btn-ghost btn-sm borgs-delete" onClick={() => onDelete(rows)} disabled={busy}>
-          Delete
-        </button>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={onClear} disabled={busy}>
-          Untick all
+        <button type="button" className="btn btn-danger-outline btn-sm" onClick={() => onDelete(rows)} disabled={busy}>
+          Delete {fmt(count)}
         </button>
       </div>
     </div>
@@ -485,8 +475,9 @@ export default function Borgs() {
   const [sort, setSort] = useState({ key: "added", dir: "desc" });
   const [selected, setSelected] = useState(() => new Set());
   const [editing, setEditing] = useState(null);
-  const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const deleteDialogRef = useRef(null);
   const latest = useRef(0);
 
   const load = useCallback(async () => {
@@ -499,7 +490,6 @@ export default function Borgs() {
     } catch (failure) {
       error = failure;
     }
-    // A newer load (refresh, change, unmount) supersedes this one.
     if (id !== latest.current) return;
     if (error) {
       setState((current) => ({ ...current, status: "error", error: error.message }));
@@ -518,7 +508,13 @@ export default function Borgs() {
     };
   }, [load]);
 
-  // The site reads the same table, so the generator and marquee pick changes up too.
+  useEffect(() => {
+    const dialog = deleteDialogRef.current;
+    if (!dialog) return;
+    if (pendingDelete && !dialog.open) dialog.showModal();
+    else if (!pendingDelete && dialog.open) dialog.close();
+  }, [pendingDelete]);
+
   const changed = useCallback(
     async (text) => {
       setNotice({ tone: "ok", text });
@@ -528,7 +524,7 @@ export default function Borgs() {
     [load, reloadBoard]
   );
 
-  const { status, rows, error, loadedAt } = state;
+  const { status, rows, error } = state;
   const all = useMemo(() => rows ?? [], [rows]);
 
   const categories = useMemo(() => {
@@ -539,7 +535,10 @@ export default function Borgs() {
 
   const suggestions = useMemo(() => {
     const inUse = new Set(categories.map(([name]) => name.toLowerCase()));
-    return [...categories.map(([name]) => name), ...SUGGESTED_CATEGORIES.filter((name) => !inUse.has(name.toLowerCase()))];
+    return [
+      ...categories.map(([name]) => name),
+      ...SUGGESTED_CATEGORIES.filter((name) => !inUse.has(name.toLowerCase())),
+    ];
   }, [categories]);
 
   const needle = query.trim().toLowerCase();
@@ -563,7 +562,6 @@ export default function Borgs() {
   };
   const countSource = (key) => all.filter((row) => row.source === key).length;
 
-  // A category picked from the filter that no longer exists falls back to every category.
   useEffect(() => {
     if (category !== "all" && category !== UNSORTED && !categories.some(([name]) => name === category)) {
       setCategory("all");
@@ -594,7 +592,6 @@ export default function Borgs() {
     setFeatured("all");
   };
 
-  // Runs a change that isn't a form of its own; failures land in the notice.
   const run = async (action, done, failed) => {
     setBusy(true);
     try {
@@ -616,7 +613,6 @@ export default function Borgs() {
       await api.saveBorg({ id: row.id, updatedAt: row.updated_at, ...draft });
     } catch (failure) {
       if (!failure.stale) throw failure;
-      // Someone changed it meanwhile: close the form and show their version to edit again.
       setEditing(null);
       setNotice({ tone: "error", text: failure.message });
       await load();
@@ -630,7 +626,7 @@ export default function Borgs() {
   const feature = (row) =>
     run(
       () => api.setFeatured([row.id], !row.featured),
-      () => (row.featured ? `${row.name} is off the marquee.` : `${row.name} is on the marquee.`),
+      () => (row.featured ? `Unfeatured ${row.name}.` : `Featured ${row.name}.`),
       `Couldn't change ${row.name}`
     );
 
@@ -650,57 +646,52 @@ export default function Borgs() {
     );
   };
 
-  const remove = (targets) => {
-    const members = targets.filter((row) => row.source === "member").length;
-    const one = targets.length === 1;
-    const what = one ? targets[0].name : plural(targets.length, "borg");
-    let senders = `${fmt(members)} of them ${members === 1 ? "was" : "were"}`;
-    if (members === targets.length) senders = one ? "It was" : "They were";
-    const sentIn =
-      members === 1
-        ? "sent in by a member: the submission is marked rejected and leaves the wall."
-        : "sent in by members: their submissions are marked rejected and leave the wall.";
-    const memberNote = members ? ` ${senders} ${sentIn}` : "";
-    const gone = one ? "It comes" : "They come";
-    if (!window.confirm(`Delete ${what}? ${gone} off the board and out of the generator.${memberNote}`)) return;
-    run(
+  const confirmDelete = async () => {
+    const targets = pendingDelete;
+    if (!targets?.length) return;
+    setPendingDelete(null);
+    const what = targets.length === 1 ? targets[0].name : plural(targets.length, "name");
+    await run(
       () => api.deleteBorgs(targets.map((row) => row.id)),
       (n) => {
         tick(
           targets.map((row) => row.id),
           false
         );
-        return targets.length === 1 && n === 1 ? `Deleted ${targets[0].name}.` : `Deleted ${plural(n, "borg")}.`;
+        return targets.length === 1 && n === 1 ? `Deleted ${targets[0].name}.` : `Deleted ${plural(n, "name")}.`;
       },
       `Couldn't delete ${what}`
     );
   };
 
+  if (!rows) return <AdminPageState page="BORG library" status={status} error={error} onRetry={load} />;
+
   const loading = status === "loading";
+  const deleteMemberCount = pendingDelete ? pendingDelete.filter((row) => row.source === "member").length : 0;
 
   return (
     <>
-      <div className="dash-head">
-        <div>
-          <h1 className="dash-title">Borgs</h1>
-          {rows && (
-            <p className="dash-meta">
-              <span>{plural(all.length, "borg")} on the board</span>
-              <span>{fmt(counts.featured)} featured</span>
-              <span>{fmt(counts.unsorted)} without a category</span>
-              {loadedAt && (
-                <span title={loadedAt.toLocaleString()}>
-                  Updated {loadedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
-                </span>
-              )}
-            </p>
-          )}
-        </div>
+      <div className="dash-section-bar">
+        <h2 className="dash-section-title">Every BORG</h2>
         <div className="dash-controls">
-          <button type="button" className="btn btn-acid btn-sm" onClick={() => setAdding(true)} disabled={adding || !rows}>
-            Add borg
-          </button>
-          <button type="button" className="btn btn-ghost btn-sm dash-refresh" onClick={load} disabled={loading}>
+          <Seg
+            label="Filter by source"
+            value={source}
+            onChange={setSource}
+            options={[
+              { key: "all", label: `All ${fmt(all.length)}` },
+              ...SOURCE_ORDER.map((key) => ({
+                key,
+                label: `${SOURCES[key].label} ${fmt(countSource(key))}`,
+              })),
+            ]}
+          />
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={load}
+            disabled={loading}
+          >
             {loading ? "Loading…" : "Refresh"}
           </button>
         </div>
@@ -715,162 +706,220 @@ export default function Borgs() {
       {notice && (
         <div className={`dash-banner ${notice.tone === "error" ? "is-error" : "is-quiet"}`} role="status">
           <span>{notice.text}</span>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setNotice(null)}>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setNotice(null)}>
             Dismiss
           </button>
         </div>
       )}
 
-      {status === "error" && rows && (
+      {status === "error" && (
         <div className="dash-banner is-error" role="alert">
-          <span>Couldn't refresh ({error}). Showing what was loaded before.</span>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={load}>
+          <span>Couldn&apos;t refresh ({error}). Showing previously loaded names.</span>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={load}>
             Retry
           </button>
         </div>
       )}
 
-      {rows ? (
-        <div className={`dash-body borgs${loading ? " is-loading" : ""}`} aria-busy={loading}>
-          {adding && <AddBorg onAdd={add} onClose={() => setAdding(false)} />}
+      <div className={`dash-body borgs${loading ? " is-loading" : ""}`} aria-busy={loading}>
+        <AddBorgCard onAdd={add} />
 
-          <Panel
-            title="Every borg"
-            sub={filtering ? `${plural(shown.length, "match", "matches")} of ${fmt(all.length)}` : "Click a column to sort"}
-          >
-            <div className="borgs-filters">
-              <input
-                className="studio-input borgs-search"
-                type="search"
-                value={query}
-                placeholder="Search borgs"
-                aria-label="Search borgs"
-                onChange={(event) => setQuery(event.target.value)}
-              />
-              <Seg
-                label="Filter by source"
-                value={source}
-                onChange={setSource}
-                options={[
-                  { key: "all", label: `All ${fmt(all.length)}` },
-                  ...SOURCE_ORDER.map((key) => ({ key, label: `${SOURCES[key].label} ${fmt(countSource(key))}` })),
-                ]}
-              />
-              <select
-                className="studio-input"
-                value={category}
-                aria-label="Filter by category"
-                onChange={(event) => setCategory(event.target.value)}
+        <Panel>
+          <div className="borgs-filters">
+            <input
+              className="studio-input borgs-search"
+              type="search"
+              value={query}
+              placeholder="Search names or originals"
+              aria-label="Search names or originals"
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <select
+              className="studio-input"
+              value={category}
+              aria-label="Filter by category"
+              onChange={(event) => setCategory(event.target.value)}
+            >
+              <option value="all">Every category</option>
+              <option value={UNSORTED}>No category ({fmt(counts.unsorted)})</option>
+              {categories.map(([name, n]) => (
+                <option key={name} value={name}>
+                  {name} ({fmt(n)})
+                </option>
+              ))}
+            </select>
+            <select
+              className="studio-input"
+              value={featured}
+              aria-label="Filter by featured status"
+              onChange={(event) => setFeatured(event.target.value)}
+            >
+              <option value="all">Any featured status</option>
+              <option value="yes">Featured ({fmt(counts.featured)})</option>
+              <option value="no">Not featured</option>
+            </select>
+            {filtering && (
+              <button type="button" className="borgs-reset-btn" onClick={clearFilters}>
+                Reset filters
+              </button>
+            )}
+          </div>
+
+          {selectedRows.length > 0 && (
+            <BulkBar
+              rows={selectedRows}
+              hidden={hiddenSelected}
+              busy={busy}
+              onCategory={categorizeMany}
+              onFeature={featureMany}
+              onDelete={setPendingDelete}
+              onClear={() => setSelected(new Set())}
+            />
+          )}
+
+          {all.length === 0 ? (
+            <Empty>No BORGs on the board yet. Add one above to get the generator rolling.</Empty>
+          ) : (
+            <div className="dash-table-scroll">
+              <table className="dash-table borgs-table">
+                <thead>
+                  <tr>
+                    <th scope="col" className="borgs-check-cell">
+                      <SelectAll rows={shown} selected={selected} onChange={tick} />
+                    </th>
+                    <SortHeader id="name" label="Name" sort={sort} onSort={sortBy} />
+                    <SortHeader id="original" label="Original" sort={sort} onSort={sortBy} />
+                    <SortHeader id="source" label="Source" sort={sort} onSort={sortBy} />
+                    <SortHeader id="category" label="Category" sort={sort} onSort={sortBy} />
+                    <SortHeader id="featured" label="Featured" sort={sort} onSort={sortBy} className="borgs-center" />
+                    <SortHeader id="likes" label="Likes" sort={sort} onSort={sortBy} className="borgs-num" />
+                    <SortHeader id="rolls" label="Rolls" sort={sort} onSort={sortBy} className="borgs-num" />
+                    <SortHeader id="added" label="Added" sort={sort} onSort={sortBy} className="borgs-num" />
+                    <th scope="col" className="borgs-actions">
+                      <span className="borgs-sr">Actions</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.length === 0 ? (
+                    <tr className="borgs-row-note">
+                      <td colSpan={COLUMNS}>
+                        <Empty>
+                          No BORGs match these filters.{" "}
+                          <button type="button" className="borgs-link" onClick={clearFilters}>
+                            Reset filters
+                          </button>
+                        </Empty>
+                      </td>
+                    </tr>
+                  ) : (
+                    shown.map((row) =>
+                      row.id === editing ? (
+                        <EditRow key={row.id} row={row} onSave={save} onCancel={() => setEditing(null)} />
+                      ) : (
+                        <ViewRow
+                          key={row.id}
+                          row={row}
+                          ticked={selected.has(row.id)}
+                          busy={busy}
+                          onTick={tick}
+                          onEdit={(target) => setEditing(target.id)}
+                          onFeature={feature}
+                          onDelete={setPendingDelete}
+                        />
+                      )
+                    )
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <p className="borgs-table-foot">
+            Showing {fmt(shown.length)} of {fmt(all.length)} names
+          </p>
+        </Panel>
+      </div>
+
+      {/* Delete confirmation modal matching Admin Redesign v2 */}
+      <dialog
+        ref={deleteDialogRef}
+        className="bwu-dialog"
+        onCancel={(event) => {
+          event.preventDefault();
+          setPendingDelete(null);
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) setPendingDelete(null);
+        }}
+      >
+        {pendingDelete && (
+          <div className="bwu-modal-card">
+            <div className="bwu-modal-head">
+              <div>
+                <p className="bwu-modal-eyebrow is-danger">BORG library</p>
+                <h2 className="bwu-modal-title">
+                  {pendingDelete.length === 1
+                    ? `Delete ${pendingDelete[0].name}?`
+                    : `Delete these ${fmt(pendingDelete.length)} names?`}
+                </h2>
+              </div>
+              <button
+                type="button"
+                className="bwu-modal-close"
+                aria-label="Close"
+                onClick={() => setPendingDelete(null)}
               >
-                <option value="all">Every category</option>
-                <option value={UNSORTED}>No category ({fmt(counts.unsorted)})</option>
-                {categories.map(([name, n]) => (
-                  <option key={name} value={name}>
-                    {name} ({fmt(n)})
-                  </option>
+                ×
+              </button>
+            </div>
+            <div className="bwu-modal-body">
+              <p>
+                {pendingDelete.length === 1
+                  ? "This name will leave the library, generator, and community wall."
+                  : "These names will leave the library, generator, and community wall."}
+              </p>
+              <div className="bwu-modal-box">
+                {pendingDelete.slice(0, 6).map((row) => (
+                  <div key={row.id} className="borgs-modal-item">
+                    <span>{row.name}</span>
+                    <SourceTag source={row.source} />
+                  </div>
                 ))}
-              </select>
-              <Seg
-                label="Filter by featured"
-                value={featured}
-                onChange={setFeatured}
-                options={[
-                  { key: "all", label: "Any" },
-                  { key: "yes", label: "★ Featured" },
-                  { key: "no", label: "Not featured" },
-                ]}
-              />
-              {filtering && (
-                <button type="button" className="btn btn-ghost btn-sm" onClick={clearFilters}>
-                  Clear filters
-                </button>
+                {pendingDelete.length > 6 && (
+                  <p className="dash-note">+ {fmt(pendingDelete.length - 6)} more</p>
+                )}
+              </div>
+              {deleteMemberCount > 0 && (
+                <p className="borgs-modal-warn">
+                  {deleteMemberCount === 1
+                    ? "This member submission will be marked as rejected."
+                    : `${fmt(deleteMemberCount)} member submissions will be marked as rejected.`}
+                </p>
               )}
             </div>
-
-            {selectedRows.length > 0 && (
-              <BulkBar
-                rows={selectedRows}
-                hidden={hiddenSelected}
-                busy={busy}
-                onCategory={categorizeMany}
-                onFeature={featureMany}
-                onDelete={remove}
-                onClear={() => setSelected(new Set())}
-              />
-            )}
-
-            {all.length === 0 ? (
-              <Empty>No borgs on the board. Add one to get the generator rolling.</Empty>
-            ) : (
-              <div className="dash-table-scroll">
-                <table className="dash-table borgs-table">
-                  <thead>
-                    <tr>
-                      <th scope="col" className="borgs-check-cell">
-                        <SelectAll rows={shown} selected={selected} onChange={tick} />
-                      </th>
-                      <SortHeader id="name" label="Name" sort={sort} onSort={sortBy} />
-                      <SortHeader id="original" label="Original" sort={sort} onSort={sortBy} />
-                      <SortHeader id="source" label="Source" sort={sort} onSort={sortBy} />
-                      <SortHeader id="category" label="Category" sort={sort} onSort={sortBy} />
-                      <SortHeader id="featured" label="★" sort={sort} onSort={sortBy} className="borgs-center" />
-                      <SortHeader id="likes" label="Likes" sort={sort} onSort={sortBy} className="borgs-num" />
-                      <SortHeader id="rolls" label="Rolls" sort={sort} onSort={sortBy} className="borgs-num" />
-                      <SortHeader id="added" label="Added" sort={sort} onSort={sortBy} className="borgs-num" />
-                      <th scope="col" className="borgs-actions">
-                        <span className="borgs-sr">Actions</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {shown.length === 0 ? (
-                      <tr className="borgs-row-note">
-                        <td colSpan={COLUMNS}>
-                          <Empty>
-                            No borgs match.{" "}
-                            <button type="button" className="borgs-link" onClick={clearFilters}>
-                              Clear filters
-                            </button>
-                          </Empty>
-                        </td>
-                      </tr>
-                    ) : (
-                      shown.map((row) =>
-                        row.id === editing ? (
-                          <EditRow key={row.id} row={row} onSave={save} onCancel={() => setEditing(null)} />
-                        ) : (
-                          <ViewRow
-                            key={row.id}
-                            row={row}
-                            ticked={selected.has(row.id)}
-                            busy={busy}
-                            onTick={tick}
-                            onEdit={(target) => setEditing(target.id)}
-                            onFeature={feature}
-                            onDelete={remove}
-                          />
-                        )
-                      )
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </Panel>
-        </div>
-      ) : status === "error" ? (
-        <div className="dash-failed" role="alert">
-          <p className="dash-panel-title">Couldn't load the borgs.</p>
-          <p className="dash-note">{error}</p>
-          <button type="button" className="btn btn-acid btn-sm" onClick={load}>
-            Try again
-          </button>
-        </div>
-      ) : (
-        <Panel title="Every borg" sub="Loading">
-          <Empty>Counting borgs…</Empty>
-        </Panel>
-      )}
+            <div className="bwu-modal-actions">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setPendingDelete(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger btn-sm"
+                disabled={busy}
+                onClick={confirmDelete}
+              >
+                {pendingDelete.length === 1
+                  ? "Delete name"
+                  : `Delete ${fmt(pendingDelete.length)} names`}
+              </button>
+            </div>
+          </div>
+        )}
+      </dialog>
     </>
   );
 }

@@ -9,7 +9,6 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from ?? "/";
-  // A failed confirmation link lands here; its reason only belongs to the page it opened.
   const [error, setError] = useState(location.key === "default" ? authLinkError : null);
   const [unconfirmedEmail, setUnconfirmedEmail] = useState(null);
   const [resend, setResend] = useState("idle");
@@ -19,6 +18,7 @@ export default function LoginPage() {
 
   const submit = async (event) => {
     event.preventDefault();
+    if (busy) return;
     const form = new FormData(event.currentTarget);
     const email = form.get("email");
     setBusy(true);
@@ -36,6 +36,7 @@ export default function LoginPage() {
   };
 
   const sendAgain = async () => {
+    if (resend === "sending") return;
     setResend("sending");
     try {
       await resendConfirmation(unconfirmedEmail);
@@ -49,15 +50,15 @@ export default function LoginPage() {
   return (
     <AuthShell
       title="Welcome back"
-      lede="Log in to like names, post your own and spend your daily BORG AI credits."
+      lede="Log in to like names, post your own, and spend your daily BORG AI credits."
     >
       <form className="auth-form" onSubmit={submit}>
-        <label className="label-row">
-          <span className="label-key">Email</span>
+        <label className="field-group">
+          <span className="field-label">Email</span>
           <input className="field-input" type="email" name="email" autoComplete="email" required />
         </label>
-        <label className="label-row">
-          <span className="label-key">Password</span>
+        <label className="field-group">
+          <span className="field-label">Password</span>
           <input
             className="field-input"
             type="password"
@@ -84,8 +85,8 @@ export default function LoginPage() {
               </button>
             </p>
           ))}
-        <div className="label-actions">
-          <button type="submit" className="btn btn-ink" disabled={busy}>
+        <div className="auth-actions">
+          <button type="submit" className="btn btn-primary" disabled={busy}>
             {busy ? "Logging in…" : "Log in"}
           </button>
         </div>

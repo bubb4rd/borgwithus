@@ -1,0 +1,104 @@
+.admin-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: clamp(20rem, 54svh, 40rem);
+  gap: 1.25rem;
+  padding: 2rem 1rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.admin-state.is-inline {
+  min-height: 18rem;
+  gap: 0.5rem;
+  padding: 1.25rem 0;
+}
+
+.admin-state-title {
+  margin: 0;
+  font-size: clamp(1.25rem, 2vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.admin-state.is-inline .admin-state-title {
+  font-size: 1.25rem;
+}
+
+.admin-state.is-inline .dash-note {
+  max-width: 24rem;
+}
+
+.admin-state.is-idle .admin-state-title {
+  color: var(--ink-2);
+}
+
+.admin-state-note {
+  max-width: 42rem;
+  margin: 0.65rem auto 0;
+  color: var(--ink-2);
+}
+
+.admin-state-alert {
+  display: grid;
+  place-items: center;
+  width: 5rem;
+  height: 5rem;
+  margin: 0 auto 1.25rem;
+  border-radius: 50%;
+  color: var(--danger);
+  background: var(--danger-tint);
+  font-size: 3rem;
+  font-weight: 700;
+}
+
+.admin-float {
+  display: block;
+  width: clamp(9rem, 24vw, 12.5rem);
+  max-width: 100%;
+  margin: 0 auto 0.75rem;
+  color: var(--blue-deep);
+  fill: var(--blue-sky);
+}
+
+.admin-float.is-idle {
+  color: #8eb0d6;
+}
+
+.is-inline .admin-float {
+  width: 9rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .admin-float > * {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: admin-float 1.2s ease-in-out infinite;
+  }
+
+  .admin-float-mark { --lift: -17px; --tilt: 8deg; }
+  .admin-float-ripple { --scale: 0.79, 0.86; --alpha: 0.52; }
+  .admin-float-bubble { --lift: -25px; animation-delay: -95ms; }
+  .admin-float-ring { --lift: -19px; animation-delay: 105ms; }
+  .admin-float-glint { --lift: -10px; opacity: 0.5; animation-delay: -60ms; }
+  .admin-float-spark { --lift: -7px; --alpha: 0.45; animation-delay: 75ms; }
+
+  .admin-float.is-idle > * {
+    animation-duration: 3.6s;
+  }
+
+  .admin-float.is-idle .admin-float-mark { --lift: -5px; --tilt: 2deg; }
+  .admin-float.is-idle .admin-float-ripple { --scale: 0.93, 0.95; --alpha: 0.72; }
+  .admin-float.is-idle .admin-float-bubble { --lift: -7px; animation-delay: -260ms; }
+  .admin-float.is-idle .admin-float-ring { --lift: -6px; animation-delay: 280ms; }
+}
+
+@keyframes admin-float {
+  50% {
+    transform: translateY(var(--lift, 0)) rotate(var(--tilt, 0deg)) scale(var(--scale, 1));
+    opacity: var(--alpha, 1);
+  }
+}

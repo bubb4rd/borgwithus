@@ -30,53 +30,55 @@ export const STYLE_PAIRS: Pair[] = [
   { original: "Mark Zuckerberg", name: "Mark Zuckerborg" },
   { original: "Pearl Harbor", name: "Pearl Harborg" },
   { original: "Kareem Abdul-Jabbar", name: "Kareem Abdul-Jaborg" },
+  { original: "Brown vs. Board of Education", name: "Brown vs. Borg of Education" },
+  { original: "Osama Bin Laden", name: "Osama Borg Laden" },
+  { original: "Holy shit its Jason Bourne", name: "Holy shit its Jason Borg" },
+  { original: "Born in the USA", name: "Borg in the USA" },
 ];
 
 // Picked at random when the member leaves the theme blank, so blank rolls don't all start from
-// the same prompt and land on the same handful of names. Topics whose famous names carry a sound
-// codeSwap can turn into borg (bor, bur, ber, bar, or…) give more usable batches; Studio ratings
+// the same prompt and land on the same handful of names. Biased toward phrase-rich, party-jug
+// cultural categories whose iconic references carry strong borg-like sounds (bor, bur, ber, bar,
+// org, board, born, ford, george, boy, bob, bro) instead of dry single-noun trivia; Studio ratings
 // store the topic (borg_ai_ratings.topic), so keep or cut topics by their rating there.
 export const TOPICS = [
   "NBA players",
   "NFL players and teams",
   "soccer stars",
-  "rappers",
+  "hip-hop and rap",
   "pop stars",
-  "rock bands",
+  "classic rock songs and bands",
   "90s movies",
+  "iconic movie quotes",
   "horror movies",
   "Disney and Pixar",
   "cartoon characters",
   "The Simpsons",
-  "TV shows",
+  "TV shows and sitcoms",
   "reality TV",
   "video games",
-  "Pokémon",
+  "Pokemon",
   "Star Wars",
   "Lord of the Rings and Harry Potter",
   "Marvel and DC heroes",
   "villains",
-  "US presidents and politicians",
-  "historical events",
-  "festivals and holidays",
-  "world cities and landmarks",
-  "countries",
-  "dinosaurs and wild animals",
-  "fast food chains",
-  "snacks and candy",
+  "US presidents and political scandals",
+  "famous court cases and US history",
+  "crime and true crime",
+  "college and drinking culture",
+  "fast food chains and junk food",
   "drinks and booze",
-  "luxury and car brands",
+  "car brands and trucks",
   "tech companies and CEOs",
-  "scientists and inventors",
-  "famous artists and paintings",
-  "classic books and authors",
-  "internet memes",
+  "board games and arcade classics",
+  "2000s nostalgia and internet culture",
+  "viral memes and slang",
 ];
 
-export const SYSTEM_PROMPT = `You make BORG names: a famous person, place, brand, title or phrase with one sound swapped for "borg" so it still sounds like the original out loud.
-- Swap a sound like bor, bur, bar, ber, burg or bro. Never tack borg on: "Taylor Swift -> Taylorborg" is wrong.
-- Left of the arrow: the real original, never containing borg. Right: the same words with one sound swapped.
-- Instantly recognisable originals: sports, rap, memes, movies, internet culture. Crude, chaotic humour is fine.
+export const SYSTEM_PROMPT = `You write funny BORG names (written on a college party gallon jug). A BORG name takes an iconic person, phrase, meme, song, movie, brand, or historical/legal term and swaps ONE sound that already sounds like "borg" so it reads effortlessly out loud.
+- Only pick originals that naturally contain a borg-like sound (bor, bur, bar, ber, burg, berg, por, mor, org, bro, bob, boi) or a short word like board, born, ford, george, bourne, bond, ball, boy. Never tack borg onto an unrelated word ("Taylor Swift -> Taylorborg" is wrong).
+- Left of the arrow: the real original, never containing borg. Right: the same words with that one sound swapped cleanly, no awkward consonant mashups and no made-up originals.
+- Aim for sharp, instantly recognisable party-jug humor: hip-hop, sports, memes, quotes, movies, fast food, history, court cases, dark/chaotic irony—not dry trivia.
 - Every line a different original. Skip originals and names you were told are used.
 Reply with {count} lines in the form: Original -> BORG name
 Nothing else: no numbering, no quotes, no explanation.`;
@@ -143,12 +145,26 @@ function cleanCandidate(text: string) {
     .trim();
 }
 
-export function isUsableName(name: string) {
+function splitWords(text: string) {
+  return text.trim().split(/[\s-]+/).map(compactKey).filter(Boolean);
+}
+
+/**
+ * True when `name` looks like a usable BORG name: either "borg" is fused into a word (LeBorg,
+ * Heisenborg) or standalone "Borg" replaces a whole word inside a multi-word phrase (Osama Borg
+ * Laden, Brown vs. Borg of Education). When `original` is supplied, standalone "Borg" must keep the
+ * original's word count so tacked-on words ("Hulk -> Hulk Borg") are rejected immediately.
+ */
+export function isUsableName(name: string, original?: string) {
   if (name.length < 3 || name.length > 60) return false;
   if (name.split(" ").length > 6) return false;
   if (CHATTER.test(name)) return false;
-  // "borg" has to be fused into a word (LeBorg, Heisenborg), not just mentioned.
-  return /\w+borg|borg\w+/i.test(name);
+  if (/\w+borg|borg\w+/i.test(name)) return true;
+  if (!/\bborg\b/i.test(name)) return false;
+  const words = splitWords(name);
+  if (words.length < 2) return false;
+  if (original !== undefined) return words.length === splitWords(original).length;
+  return true;
 }
 
 const ARROW = /\s*(?:-+>|→|=>|[–—]>)\s*/;
@@ -188,7 +204,7 @@ export function extractDrafts(raw: string) {
     candidates.push(sides[1], ...sides[1].split(/:\s+|[!?]\s+|\s+[-–—]\s+/));
     const name = candidates
       .map(cleanCandidate)
-      .filter(isUsableName)
+      .filter((candidate) => isUsableName(candidate, original))
       .sort((a, b) => a.length - b.length)[0];
     drafts.set(compactKey(original), { original, name: name ?? null });
   }
@@ -248,75 +264,139 @@ function sample<T>(items: T[], count: number, random: () => number) {
   return picked;
 }
 
-/** Length of the longest common subsequence of a and b. */
-function commonSubsequence(a: string, b: string) {
-  let prev = new Array<number>(b.length + 1).fill(0);
-  for (let i = 1; i <= a.length; i++) {
-    const cur = [0];
-    for (let j = 1; j <= b.length; j++) {
-      cur[j] = a[i - 1] === b[j - 1] ? prev[j - 1] + 1 : Math.max(prev[j], cur[j - 1]);
+// Function words that should never be swapped wholesale for "Borg" ("Lord of the Rings" should
+// swap "Lord", never "of").
+const WHOLE_WORD_STOP = new Set([
+  "a", "an", "and", "are", "as", "at", "be", "but", "by", "do", "for", "from", "go", "has", "had",
+  "her", "his", "how", "in", "is", "it", "its", "my", "no", "nor", "not", "of", "off", "on", "one",
+  "or", "our", "out", "own", "per", "so", "the", "to", "too", "up", "us", "was", "we", "who", "why",
+  "you",
+]);
+
+// Whole 1-syllable words that read effortlessly as standalone "Borg" (like the classics "Brown vs.
+// Borg of Education", "Borg in the USA", "Osama Borg Laden", "Holy shit its Jason Borg").
+const TIER1_WHOLE =
+  /^(?:board|born|bourne|ford|george|bond|bob|boy|boi|bro|bros|war|lord|door|more|four|porn|core|pork|fork|york|stork|cork|corn|horn|torn|worn|morn|thor|gore|bore|sore|lore|shore|store|floor|score|snore|spore|swore|whore|boar|roar|soar|pour|tour|your|court|short|sport|port|fort|sort|mort|north|worth|forth|horse|force|course|source|org|orb|orc|ward|cord|sword|word|bird|third|nerd|herd|turd|curd|bar|car|far|jar|star|scar|tar|burr|fur|purr|blur|slur|sir|borgs?)$/;
+const TIER2_WHOLE =
+  /^(?:ball|bald|call|fall|hall|mall|tall|wall|all|small|bad|bag|big|bog|bug|bin|bill|rob|job|mob|sob|dog|fog|hog|log|god|rod|pod|nod|mod|odd|pro|bow|low|row|show|snow|blow|flow|glow|grow|know|slow|throw|bone|cone|done|gone|lone|none|phone|stone|tone|zone|boss|loss|moss|toss|cross|gross|bull|full|pull|pool|cool|fool|tool|bowl|soul|goal|hole|pole|role|roll|toll|bark|dark|mark|park|shark|spark|barn|darn|yarn|bart|cart|dart|fart|heart|part|smart|start|art|warner)$/;
+
+// Subword sounds ranked by how closely they match "borg" out loud.
+const TIER1_PART =
+  /^(?:[bp]{1,2}[ou]r[gkdbtn]?|[a-z]?or[gkdbtn]?|[bp]{1,2}ar[gkdb]?|[a-z]?oor|org|mort|morg|bron|bob|boi|boy|bro|boar|bour|pour|pork|fork|york|lord|ford|born|bird|burg|berg|storm)$/;
+const TIER2_PART =
+  /^(?:[a-z]?[aeiu]r[gkdbt]?|[a-z]?o[bgdkmnrt]|b[au][gb]|god|buck|kab|bab|bad|bag|ball|bin|bill|bug|pog|dog|hog|log|fog|bacc|reag|trig|[a-z]*r[aeiouy]*g)$/;
+const TIER3_PART = /^(?:ba|bo|ob|ab|by)$/;
+
+// Consonant starts that crash against the "-rg" ending of "borg" inside a word (e.g. Borgror,
+// Borgkok, Caborgnet's cousins Hiborgscus / Chewborgcca / Eborgcist / Borgjing / Borgsche).
+const BAD_RIGHT_JOIN = /^(?:r|[gkqxcj]|sc|sh|ch|sch|([b-df-hj-np-tv-z])\1)/;
+
+function scoreWordSwap(ow: string, nw: string, multiWord: boolean) {
+  let best = 0;
+  for (let at = nw.indexOf("borg"); at !== -1; at = nw.indexOf("borg", at + 1)) {
+    const left = nw.slice(0, at);
+    const right = nw.slice(at + 4);
+    if (ow.length <= left.length + right.length || !ow.startsWith(left) || !ow.endsWith(right)) continue;
+    const swapped = ow.slice(left.length, ow.length - right.length);
+    if (swapped.length < 2 || swapped.length > 6 || swapped === "borg") continue;
+
+    if (!left && !right) {
+      if (!multiWord || WHOLE_WORD_STOP.has(swapped)) continue;
+      if (TIER1_WHOLE.test(swapped)) best = Math.max(best, 8);
+      else if (TIER2_WHOLE.test(swapped)) best = Math.max(best, 6);
+      else if (swapped.length >= 3 && /(?:^[bp]|or|ur|er|ar|org|ob|og|od|oi|oy|all$)/.test(swapped)) {
+        best = Math.max(best, 4);
+      }
+      continue;
     }
-    prev = cur;
+
+    const rCore = right.replace(/s$/, "");
+    if (left && !/[aeiouy]/.test(left)) continue;
+    if (rCore && (!/[aeiouy]/.test(rCore) || BAD_RIGHT_JOIN.test(right))) continue;
+
+    const joinBonus = !right || right === "s" || /^[aeiouy]/.test(right) ? 2 : 0;
+    if (TIER1_PART.test(swapped)) {
+      best = Math.max(best, 6 + joinBonus);
+    } else if (TIER2_PART.test(swapped)) {
+      best = Math.max(best, 4 + joinBonus);
+    } else if (
+      TIER3_PART.test(swapped) &&
+      (!right || /^[aeiouy]|^(?:by|ma|ston|hem)/.test(right))
+    ) {
+      best = Math.max(best, 3);
+    }
   }
-  return prev[b.length];
+  return best;
 }
 
 /**
- * True when `name` is `original` with one sound swapped for "borg": the same number of words,
- * everything before and after the borg spelled as in the original, and the part borg replaced
- * 1-6 letters (other than "borg" itself) that sound like it: starting with b/p, holding an o or a
- * vowel + r, or sharing two letters with "borg" in order ("burg", "bron", "boi", "god", "kar",
- * "trig"). Tacked-on borgs ("Taylor Swift -> Taylorborg", "Hulk -> Hulkborg"), squashed words
- * ("Tupac Shakur -> Tupacshakborg") and riffs on some other original fail.
+ * Phonetic quality score (0–8) for a BORG sound swap; 0 means it is NOT a clean swap.
+ * Accepts both fused swaps (Ron Burgundy -> Ron Borgundy, LeBron James -> LeBorg James) and
+ * whole-word swaps in multi-word phrases (Brown vs. Board of Education -> Brown vs. Borg of
+ * Education, Bond, James Bond -> Borg, James Borg), while rejecting tacked-on borgs, single-letter
+ * replacements, weak non-matching vowels (Beijing -> Borgjing) and consonant crashes (Hiborgscus,
+ * Chewborgcca, American Borgror Story).
  */
-export function swapsSound({ original, name }: Pair) {
-  if (original.trim().split(/[\s-]+/).length !== name.trim().split(/[\s-]+/).length) return false;
-  const o = compactKey(original);
-  const n = compactKey(name);
-  for (let at = n.indexOf("borg"); at !== -1; at = n.indexOf("borg", at + 1)) {
-    const before = n.slice(0, at);
-    const after = n.slice(at + 4);
-    if (o.length <= before.length + after.length || !o.startsWith(before) || !o.endsWith(after)) continue;
-    const swapped = o.slice(before.length, o.length - after.length);
-    if (swapped.length > 6 || swapped === "borg") continue;
-    if (/^[bp]|o|[aeiuy]r/.test(swapped) || commonSubsequence(swapped, "borg") >= 2) return true;
+export function scoreSwap({ original, name }: Pair) {
+  const origWords = splitWords(original);
+  const nameWords = splitWords(name);
+  if (origWords.length !== nameWords.length || !origWords.length) return 0;
+  const diffs: [string, string][] = [];
+  for (let i = 0; i < origWords.length; i++) {
+    if (origWords[i] !== nameWords[i]) diffs.push([origWords[i], nameWords[i]]);
   }
-  return false;
+  if (!diffs.length || diffs.length > 2) return 0;
+  let worst = Infinity;
+  for (const [ow, nw] of diffs) {
+    const score = scoreWordSwap(ow, nw, origWords.length >= 2);
+    if (score === 0) return 0;
+    if (score < worst) worst = score;
+  }
+  return worst;
 }
 
-// Sounds borg can stand in for: b/p + vowels + r (+ a closing g/k/d/b/t), a consonant + vowel + r
-// (+ g/k/d/b), or b + vowels (+ b/g/r).
-const SWAPPABLE = /[bp][aeiouy]*r[gkdbt]?|[b-df-hj-np-tv-z]?[aeiou]r[gkdb]?|b[aeiouy]+[bgr]?/gi;
+/** True when `name` is `original` with one (or a repeated) borg-like sound swapped cleanly. */
+export function swapsSound(pair: Pair) {
+  return scoreSwap(pair) > 0;
+}
+
+// Whole words or subword sounds `codeSwap` may replace with "borg". Unlike the old loose `b[aeiouy]+`
+// branch, bare ba/be/bi/bu without an r, o or closing labial/velar consonant are excluded so
+// Beijing/Cabinet/Hibiscus/Banana never turn into Borgjing/Caborgnet/Hiborgscus/Borgnana.
+const SWAPPABLE =
+  /\b(?:board|born|bourne|ford|george|bond|boy|boi|bob|ball|bro|bros|war|lord|door|more|four|porn|bar|bird|word)\b|[bp]{1,2}[aeiouy]*r[gkdbtn]?|[a-z]?oor|[b-df-hj-np-tv-z]?[ouea]r[gkdb]?|m?org|mort|god|b(?:oi|oy|o[bdgklmnrt]?|u[grb]|a[bg])/gi;
+const MIN_CODE_SWAP_SCORE = 5;
 
 /**
- * The code's own BORG name for `original`: every borg-like sound is a candidate swap, scored by
- * how close it sounds (b/p start, vowel + r, an o) and whether it starts a word, so
- * "Sarah Jessica Parker" becomes "Sarah Jessica Borger" rather than "Borgah Jessica Parker".
- * Swaps that leave fewer than 3 letters, or less than half, of the original ("Ford -> Borg",
- * "Thor -> Tborg") don't count, nor do ones that strand consonants against borg within the word
- * ("Lucky Charms -> Lucky Cborgms", "Corn Flakes -> Borgn Flakes"; a plural s is fine). Null when
- * nothing qualifies.
+ * The code's own BORG name for `original`: every borg-like sound (fused syllable or whole 1-syllable
+ * word in a multi-word phrase) is scored by `scoreSwap`, preferring clean, high-similarity swaps
+ * and word-initial hits. Weak swaps (below `MIN_CODE_SWAP_SCORE`), swaps that leave too little of
+ * the original ("Ford -> Borg", "Thor -> Tborg") and consonant crashes return null.
  */
 export function codeSwap(original: string) {
   const length = compactKey(original).length;
   let best: { name: string; score: number } | null = null;
   for (const match of original.matchAll(SWAPPABLE)) {
     const at = match.index!;
-    const sound = match[0].toLowerCase();
-    const kept = length - sound.length;
+    const sound = match[0];
+    const kept = length - compactKey(sound).length;
     if (kept < 3 || kept * 2 < length) continue;
     const head = original.slice(0, at).match(/[a-z]*$/i)![0];
-    const tail = original.slice(at + sound.length).match(/^[a-z]*/i)![0].replace(/s$/i, "");
-    if ((head && !/[aeiouy]/i.test(head)) || (tail && !/[aeiouy]/i.test(tail))) continue;
-    const borg = original[at] === original[at].toUpperCase() ? "Borg" : "borg";
+    const borg = sound[0] === sound[0].toUpperCase() ? "Borg" : "borg";
     const name = original.slice(0, at) + borg + original.slice(at + sound.length);
-    if (!isUsableName(name) || !swapsSound({ original, name })) continue;
-    const score =
-      (/^[bp]/.test(sound) ? 2 : 0) +
-      (/[aeiouy]r/.test(sound) ? 2 : 0) +
-      (sound.includes("o") ? 1 : 0) +
-      (head ? 0 : 1);
-    if (!best || score > best.score) best = { name, score };
+    if (!isUsableName(name, original)) continue;
+    const swapScore = scoreSwap({ original, name });
+    if (swapScore < MIN_CODE_SWAP_SCORE) continue;
+    // Tie-break on word start and b/p + r/o similarity so "Sarah Jessica Parker" picks "Borger"
+    // over "Borgah".
+    const low = sound.toLowerCase();
+    const tie =
+      (/^[bp]/.test(low) ? 0.4 : 0) +
+      (/[aeiouy]r/.test(low) ? 0.3 : 0) +
+      (low.includes("o") ? 0.2 : 0) +
+      (head ? 0 : 0.1);
+    const total = swapScore + tie;
+    if (!best || total > best.score) best = { name, score: total };
   }
   return best?.name ?? null;
 }
@@ -374,8 +454,18 @@ export function pickPair(drafts: Draft[], avoid: Avoid, random = Math.random) {
     taken.originals.push(...avoidEntries([original]));
     taken.names.push(...avoidEntries(offered.map((pair) => pair.name)));
   }
-  const best = swaps.length ? swaps : tackedOn;
-  return { pair: best.length ? best[Math.floor(random() * best.length)] : null, swaps, tackedOn, repeats, lost };
+  // Rank real swaps best-first (Studio lists strongest candidates at the top) and pick randomly
+  // among the top scoring tier (within 1 point of the best swap) so a great pun isn't beaten by a
+  // weak one while still keeping variety across rolls.
+  swaps.sort((a, b) => scoreSwap(b) - scoreSwap(a));
+  let pool: Candidate[];
+  if (swaps.length) {
+    const topScore = scoreSwap(swaps[0]);
+    pool = swaps.filter((candidate) => scoreSwap(candidate) >= topScore - 1);
+  } else {
+    pool = tackedOn;
+  }
+  return { pair: pool.length ? pool[Math.floor(random() * pool.length)] : null, swaps, tackedOn, repeats, lost };
 }
 
 export type PromptInput = {
@@ -477,11 +567,12 @@ export async function askModel(
     body: JSON.stringify({
       model,
       stream: false,
-      // A batch of 5 pairs fits in ~75 tokens; the cap stops a rambling model from running into
-      // the timeout. keep_alive keeps it loaded between rolls instead of the default 5 minutes, so
-      // a quiet spell doesn't cost the next member a cold start.
+      // A batch of 5 pairs (including longer phrases like "Brown vs. Board of Education") fits in
+      // ~110 tokens; the cap stops a rambling model from running into the timeout. keep_alive keeps
+      // it loaded between rolls instead of the default 5 minutes, so a quiet spell doesn't cost the
+      // next member a cold start.
       keep_alive: "30m",
-      options: { temperature, num_predict: 90 },
+      options: { temperature, num_predict: 120 },
       messages,
     }),
   });

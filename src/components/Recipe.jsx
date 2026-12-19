@@ -22,26 +22,35 @@ export default function Recipe() {
   return (
     <section id="recipe" className="recipe">
       <div className="wrap">
-        <div className="section-head">
-          <h2 className="display">How to borg?</h2>
+        <div className="recipe-header">
+          <h2 className="section-heading">How to BORG</h2>
+          <p className="section-subtitle">Simple, repeatable, and ready to label.</p>
         </div>
-        <ol className="steps">
+
+        <ol className="recipe-ledger">
           {STEPS.map((step, i) => (
-            <li className="step" key={step.ingredient}>
-              <div className="step-top">
-                <span className="step-num">{String(i + 1).padStart(2, "0")}</span>
-                <span className="chip">{step.amount}</span>
+            <li className="recipe-row" key={step.ingredient}>
+              <div className="recipe-row-left">
+                <span className="recipe-num">{String(i + 1).padStart(2, "0")}</span>
+                <div className="recipe-copy">
+                  <h3 className="recipe-ingredient">{step.ingredient}</h3>
+                  <p className="recipe-text">{step.text}</p>
+                </div>
               </div>
-              <h3 className="step-ingredient">{step.ingredient}</h3>
-              <p className="step-text">{step.text}</p>
+              <span className="recipe-pill">{step.amount}</span>
             </li>
           ))}
         </ol>
-        <a className="step-next" href="#borg">
-          <span className="step-next-num">04</span>
-          <span>Cap it. Shake it. Name it.</span>
-          <span className="step-next-arrow" aria-hidden="true">↓</span>
-        </a>
+
+        <div className="recipe-cta-bar">
+          <div className="recipe-cta-left">
+            <span className="recipe-cta-num">04</span>
+            <span className="recipe-cta-text">Cap it. Shake it. Name it.</span>
+          </div>
+          <a className="recipe-cta-btn" href="#borg">
+            Generate BORG
+          </a>
+        </div>
       </div>
     </section>
   );
