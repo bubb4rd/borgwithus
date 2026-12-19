@@ -2487,10 +2487,150 @@
   }
 }
 
+/* ---------- landing page entrance & scroll-reveal motion ---------- */
+
+@keyframes heroCardIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.978);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes heroNavIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes revealUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes revealScale {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0) scale(0.972);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes revealLine {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.hero-card {
+  animation: heroCardIn 880ms var(--ease-apple) backwards;
+}
+
+.hero-navbar {
+  animation: heroNavIn 720ms var(--ease-apple) 130ms backwards;
+}
+
+.hero-title {
+  animation: revealUp 820ms var(--ease-apple) 190ms backwards;
+}
+
+.hero-lede {
+  animation: revealUp 800ms var(--ease-apple) 310ms backwards;
+}
+
+.hero-actions {
+  animation: revealUp 780ms var(--ease-apple) 430ms backwards;
+}
+
+/* Scroll-triggered section reveals */
+.reveal-group:not(.is-visible) .reveal {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0);
+}
+
+.reveal-group:not(.is-visible) .reveal-scale {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0) scale(0.972);
+}
+
+.reveal-group:not(.is-visible) .reveal-line {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+}
+
+.reveal-group.is-visible .reveal {
+  animation: revealUp var(--reveal-dur, 820ms) var(--ease-apple) var(--reveal-delay, 0ms) backwards;
+}
+
+.reveal-group.is-visible .reveal-scale {
+  animation: revealScale var(--reveal-dur, 860ms) var(--ease-apple) var(--reveal-delay, 0ms) backwards;
+}
+
+.reveal-group.is-visible .reveal-line {
+  animation: revealLine var(--reveal-dur, 720ms) var(--ease-apple) var(--reveal-delay, 0ms) backwards;
+}
+
+.reveal-d1 {
+  --reveal-delay: 90ms;
+}
+
+.reveal-d2 {
+  --reveal-delay: 180ms;
+}
+
+.reveal-d3 {
+  --reveal-delay: 270ms;
+}
+
+.reveal-d4 {
+  --reveal-delay: 360ms;
+}
+
+.reveal-d5 {
+  --reveal-delay: 450ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .hero-card,
+  .hero-navbar,
+  .hero-title,
+  .hero-lede,
+  .hero-actions,
+  .reveal-group.is-visible .reveal,
+  .reveal-group.is-visible .reveal-scale,
+  .reveal-group.is-visible .reveal-line,
   .board-status.is-loading,
   .auth-loading-bar,
   .submit-skeleton-bar {
     animation: none;
+  }
+
+  .reveal-group:not(.is-visible) .reveal,
+  .reveal-group:not(.is-visible) .reveal-scale,
+  .reveal-group:not(.is-visible) .reveal-line {
+    opacity: 1;
+    transform: none;
   }
 }

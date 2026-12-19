@@ -1,4 +1,5 @@
 import React from "react";
+import useReveal from "../lib/useReveal";
 
 const STEPS = [
   {
@@ -19,17 +20,27 @@ const STEPS = [
 ];
 
 export default function Recipe() {
+  const [revealRef, visible] = useReveal();
+
   return (
-    <section id="recipe" className="recipe">
+    <section
+      ref={revealRef}
+      id="recipe"
+      className={`recipe reveal-group${visible ? " is-visible" : ""}`}
+    >
       <div className="wrap">
-        <div className="recipe-header">
+        <div className="recipe-header reveal">
           <h2 className="section-heading">How to BORG</h2>
           <p className="section-subtitle">Simple, repeatable, and ready to label.</p>
         </div>
 
-        <ol className="recipe-ledger">
+        <ol className="recipe-ledger reveal-scale reveal-d1">
           {STEPS.map((step, i) => (
-            <li className="recipe-row" key={step.ingredient}>
+            <li
+              className="recipe-row reveal-line"
+              style={{ "--reveal-delay": `${160 + i * 85}ms` }}
+              key={step.ingredient}
+            >
               <div className="recipe-row-left">
                 <span className="recipe-num">{String(i + 1).padStart(2, "0")}</span>
                 <div className="recipe-copy">
@@ -42,7 +53,7 @@ export default function Recipe() {
           ))}
         </ol>
 
-        <div className="recipe-cta-bar">
+        <div className="recipe-cta-bar reveal-scale reveal-d3">
           <div className="recipe-cta-left">
             <span className="recipe-cta-num">04</span>
             <span className="recipe-cta-text">Cap it. Shake it. Name it.</span>

@@ -13,6 +13,7 @@ import {
   SCENE,
 } from "../lib/jugRenderer";
 import useBorgAi from "../lib/useBorgAi";
+import useReveal from "../lib/useReveal";
 import { MAX_THEME_LENGTH } from "./AiGenerator";
 import { pickDifferent } from "./Borg";
 import { useBorgAiBeta } from "./BorgAiLabel";
@@ -217,6 +218,14 @@ export default function JugConfigurator() {
   useEffect(() => () => clearTimeout(shareTimerRef.current), []);
 
   const rootRef = useRef(null);
+  const [revealRef, visible] = useReveal();
+  const setSectionRef = useCallback(
+    (node) => {
+      rootRef.current = node;
+      revealRef(node);
+    },
+    [revealRef]
+  );
   useEffect(() => {
     let active = true;
     const load = () =>
@@ -335,14 +344,19 @@ export default function JugConfigurator() {
   const isAi = source === "ai" && canUseAi;
 
   return (
-    <section ref={rootRef} id="borg" className="jug-section" aria-labelledby="jug-title">
-      <h2 id="jug-title" className="section-heading jug-heading">
+    <section
+      ref={setSectionRef}
+      id="borg"
+      className={`jug-section reveal-group${visible ? " is-visible" : ""}`}
+      aria-labelledby="jug-title"
+    >
+      <h2 id="jug-title" className="section-heading jug-heading reveal">
         Build your BORG
       </h2>
 
       <div className="jug-config">
         {/* Left: live interactive jug canvas photo */}
-        <div className="jug-stage">
+        <div className="jug-stage reveal-scale reveal-d1">
           <JugCanvas assets={assets} name={name?.text ?? null} flavour={flavour} />
           <span className="jug-tag">
             <i
@@ -359,7 +373,7 @@ export default function JugConfigurator() {
         {/* Right: stacked white cards matching Home Redesign v2 */}
         <div className="jug-cards">
           {/* Card 1: Name generator */}
-          <div className="jug-card">
+          <div className="jug-card reveal reveal-d2">
             <div className="jug-card-top">
               {online ? (
                 <div className="jug-seg" role="group" aria-label="Name source">
@@ -446,7 +460,7 @@ export default function JugConfigurator() {
           </div>
 
           {/* Card 2: Flavor + Save/Share */}
-          <div className="jug-card">
+          <div className="jug-card reveal reveal-d3">
             <div className="jug-card-top">
               <span className="jug-card-label">{isAi ? "Flavor + Color" : "MiO Flavor"}</span>
               <button type="button" className="jug-surprise-btn" onClick={surpriseFlavour}>

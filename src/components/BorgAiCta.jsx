@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import mysteryJugSky from "../assets/brand/borg-ai-mystery-jug.jpg";
 import { useAuth } from "../context/AuthContext";
 import { logGeneratorEvent } from "../lib/generatorExperiment";
+import useReveal from "../lib/useReveal";
 import { useBorgAiBeta } from "./BorgAiLabel";
 import TroubleMark from "./TroubleMark";
 
@@ -21,19 +22,24 @@ function BorgAiInlineBrand({ as: Tag = "strong" }) {
 export default function BorgAiCta() {
   const { online, ready, user } = useAuth();
   const beta = useBorgAiBeta();
+  const [revealRef, visible] = useReveal();
 
   if (!online || !ready || user) return null;
 
   return (
-    <section className="ai-cta-section" aria-labelledby="ai-cta-title">
+    <section
+      ref={revealRef}
+      className={`ai-cta-section reveal-group${visible ? " is-visible" : ""}`}
+      aria-labelledby="ai-cta-title"
+    >
       <div className="wrap">
         <div
-          className="ai-cta-banner"
+          className="ai-cta-banner reveal-scale"
           style={{ backgroundImage: `url(${mysteryJugSky})` }}
         >
           <div className="ai-cta-scrim" aria-hidden="true" />
 
-          <div className="ai-cta-content">
+          <div className="ai-cta-content reveal reveal-d2">
             <h2 id="ai-cta-title" className="ai-cta-title">
               Unlock <BorgAiInlineBrand as="span" />
             </h2>
