@@ -14,6 +14,7 @@ import {
   pickPair,
   type PromptConfig,
   type PromptInput,
+  scoreSwap,
   STYLE_PAIRS,
   swapPosition,
   swapsSound,
@@ -46,17 +47,29 @@ Deno.test("swapsSound accepts names that swap one sound for borg", () => {
     ["Armageddon", "Borgmageddon"],
     ["Lost Boys", "Lost Borgs"],
     ["Sweet Baby Ray's", "Sweet Borgby Rays"],
+    // Whole-word swaps in multi-word phrases (22% of the classic list)
+    ["Brown vs. Board of Education", "Brown vs. Borg of Education"],
+    ["Osama Bin Laden", "Osama Borg Laden"],
+    ["Bond, James Bond", "Borg, James Borg"],
+    ["Holy shit its Jason Bourne", "Holy shit its Jason Borg"],
+    ["fuck it we ball", "fuck it we borg"],
+    ["George Washington", "Borg Washington"],
+    ["Ford F150", "Borg F150"],
+    ["Born in the USA", "Borg in the USA"],
+    ["The Doors", "The Borgs"],
   ];
   for (const [original, name] of swaps) {
     assert(swapsSound({ original, name }), `${original} -> ${name} should count as a swap`);
   }
 });
 
-Deno.test("swapsSound rejects tacked-on, squashed and unrelated borgs", () => {
+Deno.test("swapsSound rejects tacked-on, squashed, consonant-crashed and unrelated borgs", () => {
   const fakes: [string, string][] = [
     ["Taylor Swift", "Taylorborg"],
     ["Adele", "Adeleborg"],
     ["Hulk", "Hulkborg"],
+    ["Hulk", "Hulk Borg"],
+    ["Ford", "Borg"],
     ["Beyonce", "Beyonborg"],
     ["Norway", "Norborgway"],
     ["Batman", "Batborgh"],
@@ -64,27 +77,62 @@ Deno.test("swapsSound rejects tacked-on, squashed and unrelated borgs", () => {
     ["Kenny Rogers", "Kenborg Rogers"],
     ["Titanic", "Titanborg"],
     ["Tupac Shakur", "Tupacshakborg"],
+    ["Lord of the Rings", "Lord Borg the Rings"],
+    // Weak vowel swaps & consonant crashes observed in early AI outputs
+    ["Beijing", "Borgjing"],
+    ["Bangkok", "Borgkok"],
+    ["Battleship", "Borgleship"],
+    ["Beatles", "Borgles"],
+    ["Banana", "Borgnana"],
+    ["Bukayo Saka", "Borgkayo Saka"],
+    ["Cabinet", "Caborgnet"],
+    ["Hibiscus", "Hiborgscus"],
+    ["Chewbacca", "Chewborgcca"],
+    ["The Exorcist", "The Eborgcist"],
+    ["Porsche", "Borgsche"],
+    ["American Horror Story", "American Borgror Story"],
+    ["Pride and Prejudice", "Pride and Borgjudice"],
+    ["Macbeth", "Macborgeth"],
+    ["Penis", "Borgenis"],
+    ["Strauss", "Strausborg"],
+    ["Stonewall Jackson", "Stonewall Borgson"],
+    ["Mitsubishi", "Mitsuborgshi"],
   ];
   for (const [original, name] of fakes) {
     assertFalse(swapsSound({ original, name }), `${original} -> ${name} should not count as a swap`);
   }
 });
 
-Deno.test("codeSwap swaps the most borg-like sound", () => {
+Deno.test("codeSwap swaps the most borg-like sound, including whole words in phrases", () => {
   const swaps: [string, string][] = [
     ["Michael Jordan", "Michael Borgan"],
     ["Sarah Jessica Parker", "Sarah Jessica Borger"],
     ["Khloe Kardashian", "Khloe Borgashian"],
     ["Lost Boys", "Lost Borgs"],
     ["Burger King", "Borger King"],
+    ["Ford F150", "Borg F150"],
+    ["Born in the USA", "Borg in the USA"],
+    ["George Washington", "Borg Washington"],
+    ["Brown vs. Board of Education", "Brown vs. Borg of Education"],
   ];
   for (const [original, name] of swaps) {
     assertEquals(codeSwap(original), name, original);
   }
 });
 
-Deno.test("codeSwap gives up when no swap keeps the original recognisable", () => {
-  for (const original of ["Thor", "Ford", "Big Mac", "Lucky Charms", "Corn Flakes"]) {
+Deno.test("codeSwap gives up when no clean swap exists", () => {
+  for (const original of [
+    "Thor",
+    "Ford",
+    "Big Mac",
+    "Lucky Charms",
+    "Corn Flakes",
+    "Beijing",
+    "Cabinet",
+    "Hibiscus",
+    "Banana",
+    "Battleship",
+  ]) {
     assertEquals(codeSwap(original), null, original);
   }
 });
@@ -180,14 +228,39 @@ Deno.test("pickPair counts a known original as a repeat", () => {
   assertEquals(result.pair, null);
 });
 
-Deno.test("pickPair offers both the model's real swap and the code's swap", () => {
+Deno.test("extractDrafts accepts whole-word Borg swaps that keep word count", () => {
+  const raw = [
+    "Brown vs. Board of Education -> Brown vs. Borg of Education",
+    "Osama Bin Laden -> Osama Borg Laden",
+    "Holy shit its Jason Bourne -> Holy shit its Jason Borg",
+  ].join("\n");
+  assertEquals(extractDrafts(raw), [
+    { original: "Brown vs. Board of Education", name: "Brown vs. Borg of Education" },
+    { original: "Osama Bin Laden", name: "Osama Borg Laden" },
+    { original: "Holy shit its Jason Bourne", name: "Holy shit its Jason Borg" },
+  ]);
+});
+
+Deno.test("pickPair offers both the model's real swap and the code's swap, best-scored first", () => {
   const result = pickPair([{ original: "Michael Jordan", name: "Michael Borgdan" }], noAvoid(), seeded(2));
   assertEquals(result.swaps, [
-    { original: "Michael Jordan", name: "Michael Borgdan", source: "model" },
     { original: "Michael Jordan", name: "Michael Borgan", source: "code" },
+    { original: "Michael Jordan", name: "Michael Borgdan", source: "model" },
   ]);
   assertEquals(result.tackedOn, []);
-  assert(result.pair && result.swaps.includes(result.pair));
+  assertEquals(result.pair, { original: "Michael Jordan", name: "Michael Borgan", source: "code" });
+});
+
+Deno.test("pickPair prefers top-tier phonetic swaps over weak swaps", () => {
+  const drafts: Draft[] = [
+    { original: "Sweet Baby Ray's", name: "Sweet Borgby Rays" },
+    { original: "Ron Burgundy", name: "Ron Borgundy" },
+  ];
+  assert(scoreSwap(drafts[1] as { original: string; name: string }) > scoreSwap(drafts[0] as { original: string; name: string }));
+  for (const random of [() => 0, () => 0.5, () => 0.999]) {
+    const result = pickPair(drafts, noAvoid(), random);
+    assertEquals(result.pair?.name, "Ron Borgundy");
+  }
 });
 
 Deno.test("pickPair offers a name once when the model and the code agree", () => {
