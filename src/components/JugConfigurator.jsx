@@ -3,6 +3,7 @@ import data from "../data.json";
 import { useAuth } from "../context/AuthContext";
 import { useBorgs } from "../context/BorgsContext";
 import { logGeneratorEvent, logRoll } from "../lib/generatorExperiment";
+import { dailyResetTime } from "../lib/resetTime";
 import {
   CLEAR,
   drawScene,
@@ -182,7 +183,7 @@ function ThinkingLabel() {
 function AiCreditsHeader({ credits }) {
   if (!credits) return null;
   return (
-    <div className="jug-ai-credits">
+    <div className="jug-ai-credits" title={`Resets at ${dailyResetTime()}`}>
       <span className="credit-pips" aria-hidden="true">
         {Array.from({ length: credits.limit }, (_, i) => (
           <span key={i} className={`credit-pip${i < credits.remaining ? " is-full" : ""}`} />

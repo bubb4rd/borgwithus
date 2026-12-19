@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { logGeneratorEvent } from "../lib/generatorExperiment";
+import { dailyResetTime } from "../lib/resetTime";
 import useBorgAi from "../lib/useBorgAi";
 import BorgAiLabel from "./BorgAiLabel";
 import DislikeButton from "./DislikeButton";
@@ -20,7 +21,7 @@ export function CreditPips({ credits }) {
       <span className="credits-text">
         {credits.remaining > 0
           ? `${credits.remaining} of ${credits.limit} credits left today`
-          : "Out of credits. They refill at midnight UTC."}
+          : `Out of credits. They refill at ${dailyResetTime()}.`}
       </span>
     </div>
   );

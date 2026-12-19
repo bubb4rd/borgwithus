@@ -18,6 +18,36 @@ function FloatingTrouble() {
   );
 }
 
+// Calm resting counterpart to FloatingTrouble for idle or queued states.
+function RestingTrouble() {
+  return (
+    <svg className="admin-float is-idle" viewBox="0 0 200 172" aria-hidden="true">
+      <ellipse className="admin-float-ripple" cx="100" cy="149" rx="52" ry="5" fill="#e2ecf7" />
+      <circle className="admin-float-bubble" cx="40" cy="108" r="4" fill="#d4e8fb" />
+      <circle className="admin-float-ring" cx="161" cy="96" r="5" fill="none" stroke="#bcdaf7" strokeWidth="2.5" />
+      <g className="admin-float-mark">
+        <TroubleMark x="54" y="50" size={92} />
+      </g>
+    </svg>
+  );
+}
+
+export function AdminIdle({ label, inline = false, live = false, children }) {
+  const heading = (
+    <>
+      <RestingTrouble />
+      <p className="admin-state-title">{label}</p>
+    </>
+  );
+
+  return (
+    <div className={inline ? "admin-state is-inline is-idle" : "admin-state is-idle"}>
+      {live ? <div role="status">{heading}</div> : <div>{heading}</div>}
+      {children}
+    </div>
+  );
+}
+
 export function AdminLoading({ label, inline = false, children }) {
   const [phase, setPhase] = useState("waiting");
 

@@ -3,7 +3,7 @@ import ThumbIcon from "../../components/ThumbIcon";
 import { useBorgs } from "../../context/BorgsContext";
 import { timeAgo } from "../../lib/timeAgo";
 import { fmt, fmtDateTime, fmtDec, fmtPct, ratio } from "./metrics";
-import { AdminLoading, AdminPageState } from "./AdminLoading";
+import { AdminIdle, AdminLoading, AdminPageState } from "./AdminLoading";
 import { Empty, Panel } from "./Panel";
 import * as api from "./studioApi";
 import { dpoLines, sftLines, TRAINING_TARGET, trainingPairs } from "./trainingData";
@@ -597,9 +597,13 @@ function BatchColumn({
       )}
 
       {!run ? (
-        <Empty>Enter an optional theme above and press Generate (or G) to test this version.</Empty>
+        <AdminIdle inline label="Ready to generate">
+          <p className="dash-note">Enter an optional theme above and press Generate (or G) to test this version.</p>
+        </AdminIdle>
       ) : run.status === "queued" ? (
-        <Empty>Waiting for {run.queuedBehind}: the model server answers one batch at a time.</Empty>
+        <AdminIdle inline live label={`Waiting for ${run.queuedBehind}…`}>
+          <p className="dash-note">The model server answers one batch at a time.</p>
+        </AdminIdle>
       ) : run.status === "loading" ? (
         <AdminLoading inline label={`Generating ${api.BATCH_SIZE} names…`}>
           <p className="dash-note">

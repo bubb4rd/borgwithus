@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useBorgs } from "../context/BorgsContext";
 import { supabase } from "../lib/supabase";
+import { dailyResetTime } from "../lib/resetTime";
 import { timeAgo } from "../lib/timeAgo";
 import LikeButton from "./LikeButton";
 import TroubleMark from "./TroubleMark";
@@ -21,11 +22,17 @@ function problemWith(name, onBoard) {
 
 function friendlySubmitError(error) {
   if (error?.code === "23505") return "Someone already sent that one in.";
-  if (error?.code === "P0001") return error.message;
+  if (error?.code === "P0001") {
+    if (/midnight utc/i.test(error.message)) {
+      return `That's your three for today. More at ${dailyResetTime()}.`;
+    }
+    return error.message;
+  }
   return "Couldn't post that. Try again.";
 }
 
 function QuotaPips({ quota }) {
+  const resetAt = dailyResetTime();
   return (
     <div className="credits">
       <span className="credit-pips" aria-hidden="true">
@@ -35,8 +42,8 @@ function QuotaPips({ quota }) {
       </span>
       <span>
         {quota.remaining > 0
-          ? `${quota.remaining} of ${quota.limit} left today · Resets at midnight UTC`
-          : "0 left today · Resets at midnight UTC"}
+          ? `${quota.remaining} of ${quota.limit} left today · Resets at ${resetAt}`
+          : `0 left today · Resets at ${resetAt}`}
       </span>
     </div>
   );
@@ -190,7 +197,7 @@ function SubmitCard({ quota, wallRows, onPosted }) {
         <QuotaPips quota={quota} />
       ) : (
         <div className="credits">
-          <span>3 submissions a day · Resets at midnight UTC</span>
+          <span>3 submissions a day · Resets at {dailyResetTime()}</span>
         </div>
       )}
     </div>

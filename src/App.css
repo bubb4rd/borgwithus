@@ -717,12 +717,33 @@
   max-width: 44ch;
 }
 
+.ai-cta-brand {
+  display: inline;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.ai-cta-brand-mark {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.22em;
+  vertical-align: -0.14em;
+}
+
+.ai-cta-title .ai-cta-brand-mark {
+  width: 0.92em;
+  height: 0.92em;
+  margin-right: 0.16em;
+  vertical-align: -0.11em;
+}
+
 .ai-cta-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
-  margin-top: 0.2rem;
 }
 
 .ai-cta-btn {
@@ -731,8 +752,11 @@
 }
 
 .ai-cta-more {
+  margin-top: -0.2rem;
+  padding-bottom: 3px;
   font-size: 0.84rem;
   font-weight: 600;
+  line-height: 1.25;
   color: rgba(255, 255, 255, 0.86);
   text-decoration: underline;
   text-underline-offset: 3px;

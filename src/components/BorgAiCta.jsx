@@ -4,13 +4,14 @@ import mysteryJugSky from "../assets/brand/borg-ai-mystery-jug.jpg";
 import { useAuth } from "../context/AuthContext";
 import { logGeneratorEvent } from "../lib/generatorExperiment";
 import { useBorgAiBeta } from "./BorgAiLabel";
+import TroubleMark from "./TroubleMark";
 
-function SparkleIcon() {
+function BorgAiInlineBrand({ as: Tag = "strong" }) {
   return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M12 3c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7Z" />
-      <path d="M19 15.5c.25 1.6 1 2.35 2.5 2.5-1.5.15-2.25.9-2.5 2.5-.25-1.6-1-2.35-2.5-2.5 1.5-.15 2.25-.9 2.5-2.5Z" />
-    </svg>
+    <Tag className="ai-cta-brand">
+      <TroubleMark className="ai-cta-brand-mark" size={16} />
+      BORG AI
+    </Tag>
   );
 }
 
@@ -34,11 +35,22 @@ export default function BorgAiCta() {
 
           <div className="ai-cta-content">
             <h2 id="ai-cta-title" className="ai-cta-title">
-              Generate AI BORG names
+              Unlock <BorgAiInlineBrand as="span" />
             </h2>
             <p className="ai-cta-desc">
-              Give BORG AI your city, your team, or your vibe and let it cook up something nobody&apos;s heard. Free members get 5 custom rolls a day.
+              Give <BorgAiInlineBrand /> a vibe and let it cook up a name for
+              your jug. Fine-tuned on an abliterated base, with guidelines
+              around slurs and exploitation of minors. Free members get 5 custom
+              rolls a day.
             </p>
+            <button
+              type="button"
+              className="ai-cta-more"
+              aria-haspopup="dialog"
+              onClick={beta.open}
+            >
+              Learn more about BORG AI
+            </button>
             <div className="ai-cta-actions">
               <Link
                 to="/register"
@@ -46,8 +58,7 @@ export default function BorgAiCta() {
                 className="btn btn-white ai-cta-btn"
                 onClick={() => logGeneratorEvent("signup_click")}
               >
-                <SparkleIcon />
-                Unlock BORG AI
+                Register
               </Link>
               <Link
                 to="/login"
@@ -57,14 +68,6 @@ export default function BorgAiCta() {
                 Log in
               </Link>
             </div>
-            <button
-              type="button"
-              className="ai-cta-more"
-              aria-haspopup="dialog"
-              onClick={beta.open}
-            >
-              Learn more about BORG AI
-            </button>
           </div>
 
           <div className="ai-cta-visual-spacer" aria-hidden="true" />
