@@ -5,6 +5,7 @@ import { useBorgs } from "../context/BorgsContext";
 import { supabase } from "../lib/supabase";
 import { dailyResetTime } from "../lib/resetTime";
 import { timeAgo } from "../lib/timeAgo";
+import useReveal from "../lib/useReveal";
 import LikeButton from "./LikeButton";
 import TroubleMark from "./TroubleMark";
 
@@ -51,7 +52,7 @@ function QuotaPips({ quota }) {
 
 function LoadingCard() {
   return (
-    <div className="submit-blue-card" aria-busy="true">
+    <div className="submit-blue-card reveal-scale reveal-d1" aria-busy="true">
       <TroubleMark className="submit-watermark" size={120} />
       <div className="submit-blue-head">
         <h3 className="submit-blue-title">Add yours to the wall</h3>
@@ -70,7 +71,7 @@ function LoadingCard() {
 
 function LockedCard() {
   return (
-    <div className="submit-blue-card">
+    <div className="submit-blue-card reveal-scale reveal-d1">
       <TroubleMark className="submit-watermark" size={120} />
       <div className="submit-blue-head">
         <h3 className="submit-blue-title">Add yours to the wall</h3>
@@ -100,7 +101,7 @@ function LockedCard() {
 
 function OfflineCard() {
   return (
-    <div className="submit-blue-card">
+    <div className="submit-blue-card reveal-scale reveal-d1">
       <TroubleMark className="submit-watermark" size={120} />
       <div className="submit-blue-head">
         <h3 className="submit-blue-title">Add yours to the wall</h3>
@@ -157,7 +158,7 @@ function SubmitCard({ quota, wallRows, onPosted }) {
   };
 
   return (
-    <div className="submit-blue-card">
+    <div className="submit-blue-card reveal-scale reveal-d1">
       <TroubleMark className="submit-watermark" size={120} />
       <div className="submit-blue-head">
         <h3 className="submit-blue-title">Add yours to the wall</h3>
@@ -222,7 +223,7 @@ function WallCard({ wall, onRemove, onRetry }) {
   const status = wall.status === "ready" && rows.length === 0 ? "empty" : wall.status;
 
   return (
-    <div className="submit-wall-card">
+    <div className="submit-wall-card reveal-scale reveal-d2">
       <div className="wall-head">
         <h3 className="wall-title">Community wall</h3>
         <span className="wall-sub">Newest approved</span>
@@ -276,6 +277,7 @@ function WallCard({ wall, onRemove, onRetry }) {
 
 export default function SubmitBorg() {
   const { user, ready, online } = useAuth();
+  const [revealRef, visible] = useReveal();
   const userId = user?.id ?? null;
   const [loaded, setLoaded] = useState({ owner: undefined, status: "loading", rows: [] });
   const wall = loaded.owner === userId ? loaded : { status: "loading", rows: [] };
@@ -362,9 +364,13 @@ export default function SubmitBorg() {
   }
 
   return (
-    <section id="submit" className="submit">
+    <section
+      ref={revealRef}
+      id="submit"
+      className={`submit reveal-group${visible ? " is-visible" : ""}`}
+    >
       <div className="wrap">
-        <div className="submit-header">
+        <div className="submit-header reveal">
           <h2 className="section-heading">Submit a BORG</h2>
         </div>
 
@@ -373,7 +379,7 @@ export default function SubmitBorg() {
           {online ? (
             <WallCard wall={wall} onRemove={remove} onRetry={loadWall} />
           ) : (
-            <div className="submit-wall-card">
+            <div className="submit-wall-card reveal-scale reveal-d2">
               <div className="wall-head">
                 <h3 className="wall-title">Community wall</h3>
                 <span className="wall-sub">Newest approved</span>

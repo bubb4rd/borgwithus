@@ -2487,6 +2487,106 @@
   }
 }
 
+/* ---------- landing page entrance & scroll-reveal motion ---------- */
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  @keyframes heroCardIn {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 18px, 0) scale(0.978);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
+
+  @keyframes heroNavIn {
+    from {
+      opacity: 0;
+      transform: translate3d(0, -10px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes revealUp {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 28px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  .hero-card {
+    animation: heroCardIn 880ms var(--ease-apple) backwards;
+  }
+
+  .hero-navbar {
+    animation: heroNavIn 720ms var(--ease-apple) 130ms backwards;
+  }
+
+  .hero-title {
+    animation: revealUp 820ms var(--ease-apple) 190ms backwards;
+  }
+
+  .hero-lede {
+    animation: revealUp 800ms var(--ease-apple) 310ms backwards;
+  }
+
+  .hero-actions {
+    animation: revealUp 780ms var(--ease-apple) 430ms backwards;
+  }
+
+  /* Only transition the first reveal. Focus and print must always show content. */
+  .hero-card:focus-within,
+  .hero-navbar:focus-within,
+  .hero-actions:focus-within {
+    animation: none;
+  }
+
+  .reveal-group:not(.is-visible):not(:focus-within) .reveal {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+
+  .reveal-group:not(.is-visible):not(:focus-within) .reveal-scale {
+    opacity: 0;
+    transform: translateY(24px) scale(0.972);
+  }
+
+  .reveal-group:not(.is-visible):not(:focus-within) .reveal-line {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  .reveal-group.is-visible:not(:focus-within) .reveal,
+  .reveal-group.is-visible:not(:focus-within) .reveal-scale,
+  .reveal-group.is-visible:not(:focus-within) .reveal-line {
+    transition-property: transform, opacity;
+    transition-duration: 820ms;
+    transition-timing-function: var(--ease-apple);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  .reveal-d1 {
+    --reveal-delay: 90ms;
+  }
+
+  .reveal-d2 {
+    --reveal-delay: 180ms;
+  }
+
+  .reveal-d3 {
+    --reveal-delay: 270ms;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .board-status.is-loading,
   .auth-loading-bar,

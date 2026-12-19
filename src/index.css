@@ -59,6 +59,9 @@
   --radius-sm: 12px;
   --radius: 24px;
   --radius-pill: 999px;
+
+  /* Motion — Apple-style smooth ease-in-out bezier */
+  --ease-apple: cubic-bezier(0.28, 0.11, 0.32, 1);
 }
 
 @media (min-width: 1600px) {
