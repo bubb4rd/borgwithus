@@ -668,12 +668,12 @@
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
   align-items: center;
-  min-height: clamp(340px, 28vw, 520px);
+  min-height: clamp(380px, 31vw, 520px);
   padding: clamp(28px, 4vw, 56px) clamp(24px, 4.5vw, 64px);
   border-radius: var(--radius-xl);
   background-color: #0058be;
-  background-size: auto 118%;
-  background-position: right 72%;
+  background-size: cover;
+  background-position: right 42%;
   background-repeat: no-repeat;
   color: #ffffff;
   box-shadow: 0 16px 38px rgba(0, 85, 184, 0.16);
@@ -1344,7 +1344,7 @@
   flex-direction: column;
   justify-content: space-between;
   gap: clamp(28px, 4vw, 48px);
-  padding: clamp(22px, 2.8vw, 32px) clamp(20px, 3.5vw, 44px) clamp(24px, 3.5vw, 40px);
+  padding: clamp(24px, 3.5vw, 40px) clamp(20px, 3.5vw, 44px) clamp(22px, 2.8vw, 32px);
   border-radius: var(--radius-xl);
   background-color: var(--blue);
   background-size: cover;
@@ -1357,56 +1357,8 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg, rgba(0, 85, 184, 0.52) 0%, rgba(0, 119, 237, 0.35) 55%, rgba(43, 160, 255, 0.25) 100%);
+  background: linear-gradient(180deg, rgba(0, 85, 184, 0.34) 0%, rgba(0, 102, 210, 0.42) 55%, rgba(0, 74, 164, 0.56) 100%);
   pointer-events: none;
-}
-
-.footer-top {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.75rem 1.5rem;
-}
-
-.footer-legal {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem 1.25rem;
-  font-size: 0.875rem;
-  color: rgba(255, 255, 255, 0.92);
-}
-
-.footer-credit {
-  color: rgba(255, 255, 255, 0.82);
-}
-
-.footer-credit a {
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.footer-top-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-height: 36px;
-  padding: 0 1rem;
-  border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  color: #ffffff;
-  font-size: 0.875rem;
-  font-weight: 600;
-  transition: background-color 0.15s ease;
-}
-
-.footer-top-pill:hover {
-  background: rgba(255, 255, 255, 0.26);
 }
 
 .footer-lockup {
@@ -1433,6 +1385,32 @@
   letter-spacing: -0.025em;
   color: rgba(255, 255, 255, 0.94);
   white-space: nowrap;
+}
+
+.footer-bottom {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  font-size: 0.875rem;
+}
+
+.footer-legal {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.footer-credit {
+  color: rgba(255, 255, 255, 0.88);
+  white-space: nowrap;
+}
+
+.footer-credit a {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* ---------- floating back-to-top circle button (Home & Admin) ---------- */
@@ -2418,7 +2396,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .footer-top {
+  .footer-bottom {
     flex-direction: column;
     align-items: flex-start;
   }
