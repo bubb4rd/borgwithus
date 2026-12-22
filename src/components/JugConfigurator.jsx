@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import data from "../data.json";
 import { useAuth } from "../context/AuthContext";
 import { useBorgs } from "../context/BorgsContext";
@@ -16,7 +17,6 @@ import useBorgAi from "../lib/useBorgAi";
 import useReveal from "../lib/useReveal";
 import { MAX_THEME_LENGTH } from "./AiGenerator";
 import { pickDifferent } from "./Borg";
-import { useBorgAiBeta } from "./BorgAiLabel";
 import DislikeButton from "./DislikeButton";
 import LikeButton from "./LikeButton";
 import "./JugConfigurator.css";
@@ -198,9 +198,9 @@ function AiCreditsHeader({ credits }) {
 }
 
 export default function JugConfigurator() {
+  const { hash } = useLocation();
   const { names } = useBorgs();
   const { user, ready, online } = useAuth();
-  const beta = useBorgAiBeta();
   const ai = useBorgAi(user?.id ?? null);
 
   const [assets, setAssets] = useState(null);
@@ -343,6 +343,12 @@ export default function JugConfigurator() {
   const canUseAi = Boolean(online && ready && user);
   const isAi = source === "ai" && canUseAi;
 
+  useEffect(() => {
+    if (canUseAi && hash === "#ai") {
+      setSource("ai");
+    }
+  }, [canUseAi, hash]);
+
   return (
     <section
       ref={setSectionRef}
@@ -452,14 +458,9 @@ export default function JugConfigurator() {
                     {ai.error}
                   </p>
                 )}
-                <button
-                  type="button"
-                  className="jug-beta-link"
-                  aria-haspopup="dialog"
-                  onClick={beta.open}
-                >
-                  Learn more about BORG AI
-                </button>
+                <Link to="/borgai" className="jug-beta-link">
+                  Learn more about BORG AI →
+                </Link>
               </form>
             )}
           </div>
@@ -526,8 +527,6 @@ export default function JugConfigurator() {
           </div>
         </div>
       </div>
-
-      {beta.dialog}
     </section>
   );
 }

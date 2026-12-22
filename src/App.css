@@ -220,6 +220,14 @@
   color: #ffffff;
 }
 
+.hero-nav-link.is-active {
+  color: #ffffff;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
 .hero-nav-right {
   justify-self: end;
   display: flex;
@@ -304,7 +312,8 @@
   color: var(--ink);
 }
 
-.hero-mobile-drawer a:hover {
+.hero-mobile-drawer a:hover,
+.hero-mobile-drawer a.is-active {
   background: var(--blue-tint);
   color: var(--blue-deep);
 }
@@ -752,19 +761,34 @@
 }
 
 .ai-cta-more {
-  margin-top: -0.2rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: -0.15rem;
   padding-bottom: 3px;
-  font-size: 0.84rem;
+  font-size: 0.9rem;
   font-weight: 600;
   line-height: 1.25;
-  color: rgba(255, 255, 255, 0.86);
+  color: rgba(255, 255, 255, 0.9);
+  transition: color 0.14s ease;
+}
+
+.ai-cta-more > span:first-child {
   text-decoration: underline;
   text-underline-offset: 3px;
-  transition: color 0.14s ease;
 }
 
 .ai-cta-more:hover {
   color: #ffffff;
+}
+
+.ai-cta-more-arrow {
+  display: inline-block;
+  transition: transform 0.16s ease;
+}
+
+.ai-cta-more:hover .ai-cta-more-arrow {
+  transform: translateX(3px);
 }
 
 .ai-cta-visual-spacer {
@@ -1486,9 +1510,8 @@
   }
 }
 
-/* ---------- shared dialogs / modals (Admin Redesign v2 + BORG AI Beta) ---------- */
+/* ---------- shared dialogs / modals (Admin Redesign v2) ---------- */
 
-.beta-dialog,
 .bwu-dialog {
   width: min(500px, calc(100vw - 2 * var(--gutter)));
   max-width: none;
@@ -1500,7 +1523,6 @@
   overflow: visible;
 }
 
-.beta-dialog::backdrop,
 .bwu-dialog::backdrop {
   background: rgba(15, 23, 42, 0.45);
   -webkit-backdrop-filter: blur(4px);

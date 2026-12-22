@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import mysteryJugSky from "../assets/brand/borg-ai-mystery-jug.jpg";
 import { useAuth } from "../context/AuthContext";
 import { logGeneratorEvent } from "../lib/generatorExperiment";
-import { useBorgAiBeta } from "./BorgAiLabel";
 import TroubleMark from "./TroubleMark";
 
 function BorgAiInlineBrand({ as: Tag = "strong" }) {
@@ -20,7 +19,6 @@ function BorgAiInlineBrand({ as: Tag = "strong" }) {
 // while showcasing the mystery "???" gallon jug in the sky on the right.
 export default function BorgAiCta() {
   const { online, ready, user } = useAuth();
-  const beta = useBorgAiBeta();
 
   if (!online || !ready || user) return null;
 
@@ -43,18 +41,16 @@ export default function BorgAiCta() {
               around slurs and exploitation of minors. Free members get 5 custom
               rolls a day.
             </p>
-            <button
-              type="button"
-              className="ai-cta-more"
-              aria-haspopup="dialog"
-              onClick={beta.open}
-            >
-              Learn more about BORG AI
-            </button>
+            <Link to="/borgai" className="ai-cta-more">
+              <span>Learn more about BORG AI</span>
+              <span className="ai-cta-more-arrow" aria-hidden="true">
+                →
+              </span>
+            </Link>
             <div className="ai-cta-actions">
               <Link
                 to="/register"
-                state={{ from: "/#borg" }}
+                state={{ from: "/#ai" }}
                 className="btn btn-white ai-cta-btn"
                 onClick={() => logGeneratorEvent("signup_click")}
               >
@@ -62,7 +58,7 @@ export default function BorgAiCta() {
               </Link>
               <Link
                 to="/login"
-                state={{ from: "/#borg" }}
+                state={{ from: "/#ai" }}
                 className="btn btn-glass"
               >
                 Log in
@@ -73,7 +69,6 @@ export default function BorgAiCta() {
           <div className="ai-cta-visual-spacer" aria-hidden="true" />
         </div>
       </div>
-      {beta.dialog}
     </section>
   );
 }

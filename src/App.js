@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import './App.css';
 import ErrorBoundary from './components/ErrorBoundary';
 import { AuthProvider } from './context/AuthContext';
@@ -8,6 +8,7 @@ import { DislikesProvider } from './context/DislikesContext';
 import { LikesProvider } from './context/LikesContext';
 import HomePage from './pages/HomePage';
 import AdminPage from './pages/admin/AdminPage';
+import BorgAiPage from './pages/BorgAiPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import LoginPage from './pages/LoginPage';
 import NotFoundPage from './pages/NotFoundPage';
@@ -17,6 +18,8 @@ import ReviewPage from './pages/ReviewPage';
 
 const ROUTE_TITLES = {
   '/': 'BORGwithUS',
+  '/borgai': 'BORG AI · BORGwithUS',
+  '/borg-ai': 'BORG AI · BORGwithUS',
   '/login': 'Sign in · BORGwithUS',
   '/register': 'Create account · BORGwithUS',
   '/forgot-password': 'Forgot password · BORGwithUS',
@@ -25,13 +28,17 @@ const ROUTE_TITLES = {
   '/admin': 'Admin · BORGwithUS',
 };
 
-function RouteTitle() {
-  const { pathname } = useLocation();
+function RouteEffects() {
+  const { pathname, hash } = useLocation();
 
   useEffect(() => {
     const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
     document.title = ROUTE_TITLES[normalized] ?? 'Page not found · BORGwithUS';
   }, [pathname]);
+
+  useEffect(() => {
+    if (!hash) window.scrollTo(0, 0);
+  }, [pathname, hash]);
 
   return null;
 }
@@ -40,7 +47,7 @@ function App() {
   return (
     <ErrorBoundary>
       <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-        <RouteTitle />
+        <RouteEffects />
         <AuthProvider>
           <BorgsProvider>
             <DislikesProvider>
@@ -48,6 +55,8 @@ function App() {
                 <div className="App">
                   <Routes>
                     <Route path="/" element={<HomePage />} />
+                    <Route path="/borgai" element={<BorgAiPage />} />
+                    <Route path="/borg-ai" element={<Navigate to="/borgai" replace />} />
                     <Route path="/login" element={<LoginPage />} />
                     <Route path="/register" element={<RegisterPage />} />
                     <Route path="/forgot-password" element={<ForgotPasswordPage />} />
