@@ -19,14 +19,13 @@ const MAX_EXAMPLE_COUNT = 30;
 const versionName = (prompt) => (prompt ? `v${prompt.version}` : "a deleted version");
 const versionLabel = (prompt) => `v${prompt.version}${prompt.label ? ` · ${prompt.label}` : ""}`;
 const ratedTotal = (r) => r.good + r.bad + r.fixed;
-// Measured on the model server: it reads ~20 prompt tokens a second and the reply (~80 tokens)
-// takes ~25 s; a token is ~4 characters. The user message (style names, used lists, theme) adds
-// ~150 tokens, and the edge function cuts the model off at 60 s.
+// Measured on the old CPU model server; the edge function allows up to 120 s (covering Runpod cold
+// starts while staying under Supabase's 150 s cutoff).
 const READ_TOKENS_PER_SECOND = 20;
 const TOKENS_PER_EXAMPLE = 12;
 const USER_MESSAGE_TOKENS = 150;
 const REPLY_SECONDS = 25;
-const MODEL_CUTOFF_SECONDS = 60;
+const MODEL_CUTOFF_SECONDS = 120;
 const tokensIn = (text) => Math.ceil(text.length / 4);
 
 /** Who made a name: the model's real swap, the code's swap of the model's original, or a tacked-on model name. */
@@ -614,7 +613,7 @@ function BatchColumn({
       ) : run.status === "loading" ? (
         <AdminLoading inline label={`Generating ${api.BATCH_SIZE} names…`}>
           <p className="dash-note">
-            <Elapsed since={run.startedAt} /> · usually 30–50 s, cut off at 60 s
+            <Elapsed since={run.startedAt} /> · warm runs take a few seconds; cold starts can take up to a minute (cut off at {MODEL_CUTOFF_SECONDS} s)
           </p>
         </AdminLoading>
       ) : run.status === "error" ? (

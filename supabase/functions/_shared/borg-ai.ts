@@ -6,7 +6,18 @@
 export const BATCH_SIZE = 5;
 const FORMAT_EXAMPLES = 3;
 const MAX_USED_IN_PROMPT = 8;
-const MODEL_TIMEOUT_MS = 60_000;
+// Supabase cuts off an unanswered edge function at 150 s, and Runpod's load balancer holds a
+// cold-start request for up to 120 s while a worker boots from zero. Keeping the total model
+// budget at 120 s leaves 30 s to settle credits and return JSON. A single HTTP attempt caps at
+// 95 s so a stalled cold-start connection still leaves ~25 s for an immediate retry against the
+// now-warm worker.
+export const MODEL_BUDGET_MS = 120_000;
+const ATTEMPT_TIMEOUT_MS = 95_000;
+const MIN_RETRY_MS = 10_000;
+const RETRY_BASE_DELAY_MS = 2_000;
+const RETRY_MAX_DELAY_MS = 5_000;
+const MAX_TRANSPORT_ATTEMPTS = 25;
+const RETRYABLE_STATUSES = new Set([408, 429, 502, 503, 504]);
 /** The user turn of the format demo; its examples come from every topic. */
 export const DEMO_THEME = "Theme: anything goes";
 
@@ -550,37 +561,128 @@ export function modelServer(): ModelServer | null {
   return { host, apiKey: Deno.env.get("AI_INFERENCE_API_KEY") || undefined };
 }
 
-/** Asks the model once; gives up after `timeoutMs` (at most MODEL_TIMEOUT_MS). */
+export class ModelHttpError extends Error {
+  constructor(
+    public readonly status: number,
+    body: string,
+  ) {
+    super(`Model request failed (${status}): ${body.slice(0, 200)}`);
+    this.name = "ModelHttpError";
+  }
+}
+
+/** True when `error` came from a request timeout (AbortSignal timeout or upstream 504). */
+export function isTimeoutError(error: unknown): boolean {
+  return (
+    (error instanceof DOMException && error.name === "TimeoutError") ||
+    (error instanceof ModelHttpError && error.status === 504)
+  );
+}
+
+export type AskModelOptions = {
+  fetchFn?: typeof fetch;
+  sleep?: (ms: number) => Promise<void>;
+  now?: () => number;
+  attemptTimeoutMs?: number;
+  minRetryMs?: number;
+  retryBaseDelayMs?: number;
+};
+
+const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Asks the model within `timeoutMs` (at most MODEL_BUDGET_MS), retrying transient cold-start
+ * errors (408/429/502/503/504, network drops, or a first-attempt timeout while enough budget
+ * remains for a warm retry).
+ */
 export async function askModel(
   server: ModelServer,
   model: string,
   messages: { role: string; content: string }[],
   temperature: number,
-  timeoutMs = MODEL_TIMEOUT_MS,
+  timeoutMs = MODEL_BUDGET_MS,
+  opts: AskModelOptions = {},
 ) {
+  const fetchFn = opts.fetchFn ?? fetch;
+  const sleep = opts.sleep ?? defaultSleep;
+  const now = opts.now ?? Date.now;
+  const attemptTimeoutMs = opts.attemptTimeoutMs ?? ATTEMPT_TIMEOUT_MS;
+  const minRetryMs = opts.minRetryMs ?? MIN_RETRY_MS;
+  const retryBaseDelayMs = opts.retryBaseDelayMs ?? RETRY_BASE_DELAY_MS;
+
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (server.apiKey) headers.Authorization = `Bearer ${server.apiKey}`;
-  const response = await fetch(`${server.host}/api/chat`, {
-    method: "POST",
-    headers,
-    signal: AbortSignal.timeout(Math.min(timeoutMs, MODEL_TIMEOUT_MS)),
-    body: JSON.stringify({
-      model,
-      stream: false,
-      // A batch of 5 pairs (including longer phrases like "Brown vs. Board of Education") fits in
-      // ~110 tokens; the cap stops a rambling model from running into the timeout. keep_alive keeps
-      // it loaded between rolls instead of the default 5 minutes, so a quiet spell doesn't cost the
-      // next member a cold start.
-      keep_alive: "30m",
-      options: { temperature, num_predict: 120 },
-      messages,
-    }),
+  const body = JSON.stringify({
+    model,
+    stream: false,
+    // A batch of 5 pairs (including longer phrases like "Brown vs. Board of Education") fits in
+    // ~110 tokens; the cap stops a rambling model from running into the timeout. keep_alive keeps
+    // it loaded between rolls instead of the default 5 minutes, so a quiet spell doesn't cost the
+    // next member a cold start.
+    keep_alive: "30m",
+    options: { temperature, num_predict: 120 },
+    messages,
   });
 
-  if (!response.ok) {
-    throw new Error(`Model request failed (${response.status}): ${(await response.text()).slice(0, 200)}`);
+  const started = now();
+  const deadline = started + Math.min(timeoutMs, MODEL_BUDGET_MS);
+  let lastError: unknown;
+
+  for (let attempt = 1; attempt <= MAX_TRANSPORT_ATTEMPTS; attempt++) {
+    const remaining = deadline - now();
+    if (remaining < 1_000) {
+      throw lastError ?? new DOMException("Model request timed out", "TimeoutError");
+    }
+
+    const attemptMs = Math.min(remaining, attemptTimeoutMs);
+    const controller = new AbortController();
+    const timer = setTimeout(
+      () => controller.abort(new DOMException("Model request timed out", "TimeoutError")),
+      attemptMs,
+    );
+    let timedOut = false;
+    try {
+      const response = await fetchFn(`${server.host}/api/chat`, {
+        method: "POST",
+        headers,
+        signal: controller.signal,
+        body,
+      });
+
+      if (!response.ok) {
+        const error = new ModelHttpError(response.status, await response.text());
+        if (!RETRYABLE_STATUSES.has(response.status)) throw error;
+        lastError = error;
+        timedOut = response.status === 504;
+      } else {
+        const output: { message?: { content?: unknown } } = await response.json();
+        return typeof output.message?.content === "string" ? output.message.content : "";
+      }
+    } catch (error) {
+      if (error instanceof ModelHttpError && !RETRYABLE_STATUSES.has(error.status)) throw error;
+      lastError = error;
+      timedOut = error instanceof DOMException && error.name === "TimeoutError";
+    } finally {
+      clearTimeout(timer);
+    }
+
+    const leftAfter = deadline - now();
+    if (attempt >= MAX_TRANSPORT_ATTEMPTS || leftAfter < minRetryMs) {
+      throw lastError;
+    }
+
+    const reason = lastError instanceof Error ? lastError.message : String(lastError);
+    console.warn(
+      `askModel attempt ${attempt} failed after ${Math.round((now() - started) / 1000)} s (${reason}); retrying with ${Math.round(leftAfter / 1000)} s left`,
+    );
+
+    // On a timeout/504, retry immediately so a worker that just finished booting is hit before
+    // Runpod's idle timeout terminates it. For 502/503/network blips, back off gently.
+    if (!timedOut) {
+      const delay = Math.min(retryBaseDelayMs * attempt, RETRY_MAX_DELAY_MS, Math.max(0, leftAfter - minRetryMs));
+      if (delay > 0) await sleep(delay);
+    }
   }
 
-  const output: { message?: { content?: unknown } } = await response.json();
-  return typeof output.message?.content === "string" ? output.message.content : "";
+  throw lastError ?? new DOMException("Model request timed out", "TimeoutError");
 }

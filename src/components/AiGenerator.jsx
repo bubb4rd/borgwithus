@@ -55,7 +55,7 @@ function LockedPanel() {
 
 function GeneratorPanel({ userId }) {
   const [theme, setTheme] = useState("");
-  const { result, credits, outOfCredits, loading, error, generate } = useBorgAi(userId);
+  const { result, credits, outOfCredits, loading, warming, error, generate } = useBorgAi(userId);
 
   const onSubmit = (event) => {
     event.preventDefault();
@@ -92,6 +92,11 @@ function GeneratorPanel({ userId }) {
           )}
         </div>
       </div>
+      {loading && warming && (
+        <p className="ai-note" role="status" aria-live="polite">
+          Waking up BORG AI from a cold start — the first roll can take up to a minute.
+        </p>
+      )}
       {error && (
         <p className="form-error" role="alert">
           {error}

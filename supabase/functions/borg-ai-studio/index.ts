@@ -1,5 +1,13 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { askModel, buildMessages, extractDrafts, modelServer, pickPair } from "../_shared/borg-ai.ts";
+import {
+  askModel,
+  buildMessages,
+  extractDrafts,
+  isTimeoutError,
+  MODEL_BUDGET_MS,
+  modelServer,
+  pickPair,
+} from "../_shared/borg-ai.ts";
 import { loadBatchSetup } from "../_shared/borg-setup.ts";
 import { corsHeaders, json } from "../_shared/http.ts";
 
@@ -71,10 +79,10 @@ Deno.serve(async (req) => {
   const started = Date.now();
   let raw: string;
   try {
-    raw = await askModel(server, MODEL, messages, setup.config.temperature);
+    raw = await askModel(server, MODEL, messages, setup.config.temperature, MODEL_BUDGET_MS);
   } catch (error) {
     console.error("borg-ai-studio model error:", error);
-    const timedOut = error instanceof DOMException && error.name === "TimeoutError";
+    const timedOut = isTimeoutError(error);
     return json(
       {
         error: timedOut

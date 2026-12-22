@@ -442,6 +442,11 @@ export default function JugConfigurator() {
                     {ai.loading ? <ThinkingLabel /> : "Roll BORG"}
                   </button>
                 </div>
+                {ai.loading && ai.warming && (
+                  <p className="jug-ai-note" role="status" aria-live="polite">
+                    Waking up BORG AI from a cold start — the first roll can take up to a minute.
+                  </p>
+                )}
                 {ai.error && (
                   <p className="form-error" role="alert">
                     {ai.error}

@@ -1,6 +1,7 @@
 // The BORG name rules in borg-ai.ts, checked with fixed inputs: `npm run test:ai`.
-import { assert, assertEquals, assertFalse } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertFalse, assertRejects } from "jsr:@std/assert@1";
 import {
+  askModel,
   avoidEntries,
   BATCH_SIZE,
   buildMessages,
@@ -11,6 +12,9 @@ import {
   extractDrafts,
   formatDemo,
   isNearDuplicate,
+  isTimeoutError,
+  MODEL_BUDGET_MS,
+  ModelHttpError,
   pickPair,
   type PromptConfig,
   type PromptInput,
@@ -408,4 +412,129 @@ Deno.test("formatDemo falls back to the built-in pairs when no pair is a real sw
   const demo = formatDemo([{ original: "Taylor Swift", name: "Taylorborg" }], 2, seeded(3));
   assertEquals(demo.length, 2);
   assert(demo.every((pair) => STYLE_PAIRS.includes(pair)));
+});
+
+const TEST_SERVER = { host: "https://example.api.runpod.ai", apiKey: "secret-key" };
+const TEST_MESSAGES = [{ role: "user", content: "Theme: sports" }];
+
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+Deno.test("askModel returns assistant content and sends bearer auth", async () => {
+  let seenUrl = "";
+  let seenAuth: string | null = null;
+  let seenBody = "";
+  const fetchFn: typeof fetch = (input, init) => {
+    seenUrl = String(input);
+    seenAuth = new Headers(init?.headers).get("Authorization");
+    seenBody = String(init?.body ?? "");
+    return Promise.resolve(jsonResponse({ message: { content: "Ron Burgundy -> Ron Borgundy" } }));
+  };
+
+  const reply = await askModel(TEST_SERVER, "borg-llama", TEST_MESSAGES, 1, MODEL_BUDGET_MS, { fetchFn });
+  assertEquals(reply, "Ron Burgundy -> Ron Borgundy");
+  assertEquals(seenUrl, "https://example.api.runpod.ai/api/chat");
+  assertEquals(seenAuth, "Bearer secret-key");
+  assertEquals(JSON.parse(seenBody).model, "borg-llama");
+});
+
+Deno.test("askModel retries transient cold-start 5xx and network errors until ready", async () => {
+  let clock = 0;
+  let calls = 0;
+  const sleeps: number[] = [];
+  const fetchFn: typeof fetch = () => {
+    calls += 1;
+    clock += 5_000;
+    if (calls === 1) return Promise.resolve(new Response("booting", { status: 503 }));
+    if (calls === 2) return Promise.resolve(new Response("bad gateway", { status: 502 }));
+    if (calls === 3) return Promise.reject(new TypeError("connection reset"));
+    return Promise.resolve(jsonResponse({ message: { content: "LeBron James -> LeBorg James" } }));
+  };
+
+  const reply = await askModel(TEST_SERVER, "borg-llama", TEST_MESSAGES, 1, MODEL_BUDGET_MS, {
+    fetchFn,
+    now: () => clock,
+    sleep: (ms) => {
+      sleeps.push(ms);
+      clock += ms;
+      return Promise.resolve();
+    },
+  });
+
+  assertEquals(reply, "LeBron James -> LeBorg James");
+  assertEquals(calls, 4);
+  assertEquals(sleeps, [2_000, 4_000, 5_000]);
+});
+
+Deno.test("askModel retries immediately after a cold-start timeout or 504 when budget remains", async () => {
+  for (const mode of ["timeout", "504"] as const) {
+    let clock = 0;
+    let calls = 0;
+    const sleeps: number[] = [];
+    const fetchFn: typeof fetch = () => {
+      calls += 1;
+      if (calls === 1) {
+        clock += 95_000;
+        if (mode === "timeout") return Promise.reject(new DOMException("aborted", "TimeoutError"));
+        return Promise.resolve(new Response("gateway timeout", { status: 504 }));
+      }
+      clock += 2_000;
+      return Promise.resolve(jsonResponse({ message: { content: "SpongeBob -> SpongeBorg" } }));
+    };
+
+    const reply = await askModel(TEST_SERVER, "borg-llama", TEST_MESSAGES, 1, MODEL_BUDGET_MS, {
+      fetchFn,
+      now: () => clock,
+      sleep: (ms) => {
+        sleeps.push(ms);
+        clock += ms;
+        return Promise.resolve();
+      },
+    });
+
+    assertEquals(reply, "SpongeBob -> SpongeBorg", mode);
+    assertEquals(calls, 2, mode);
+    assertEquals(sleeps, [], `${mode}: retry should happen immediately with no backoff sleep`);
+  }
+});
+
+Deno.test("askModel does not retry non-retryable 4xx errors", async () => {
+  let calls = 0;
+  const fetchFn: typeof fetch = () => {
+    calls += 1;
+    return Promise.resolve(new Response("unauthorized", { status: 401 }));
+  };
+
+  const error = await assertRejects(
+    () => askModel(TEST_SERVER, "borg-llama", TEST_MESSAGES, 1, MODEL_BUDGET_MS, { fetchFn }),
+    ModelHttpError,
+  );
+  assertEquals(calls, 1);
+  assertEquals(error.status, 401);
+  assertFalse(isTimeoutError(error));
+});
+
+Deno.test("askModel gives up once remaining budget is too small to retry", async () => {
+  let clock = 0;
+  let calls = 0;
+  const fetchFn: typeof fetch = () => {
+    calls += 1;
+    clock += 115_000;
+    return Promise.reject(new DOMException("aborted", "TimeoutError"));
+  };
+
+  const error = await assertRejects(() =>
+    askModel(TEST_SERVER, "borg-llama", TEST_MESSAGES, 1, MODEL_BUDGET_MS, {
+      fetchFn,
+      now: () => clock,
+    })
+  );
+  assertEquals(calls, 1);
+  assert(isTimeoutError(error));
+  assert(isTimeoutError(new ModelHttpError(504, "gateway timeout")));
+  assertFalse(isTimeoutError(new ModelHttpError(502, "bad gateway")));
 });

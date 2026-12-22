@@ -5,6 +5,7 @@ import {
   type Candidate,
   type Draft,
   extractDrafts,
+  MODEL_BUDGET_MS,
   modelServer,
   pickPair,
 } from "../_shared/borg-ai.ts";
@@ -26,9 +27,9 @@ const MODEL = Deno.env.get("BORG_AI_MODEL") ?? "llama2-uncensored";
 const MAX_ATTEMPTS = 3;
 const MAX_PROMPT_LENGTH = 120;
 const MAX_AVOID_NAMES = 300;
-// Setup plus every model attempt. Supabase cuts the response at 150 s; this leaves room to settle
-// the request and answer.
-const BUDGET_MS = 100_000;
+// Setup plus every model attempt. Supabase cuts the response at 150 s; 120 s covers a Runpod cold
+// start while leaving room to log the roll, settle the credit and answer.
+const BUDGET_MS = MODEL_BUDGET_MS;
 // Not worth starting an attempt with less than this left.
 const MIN_ATTEMPT_MS = 10_000;
 

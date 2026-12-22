@@ -305,6 +305,13 @@
   background: var(--blue-deep);
 }
 
+.jug-ai-note {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
 .jug-beta-link {
   align-self: flex-start;
   font-size: 0.8125rem;

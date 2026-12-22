@@ -4,6 +4,7 @@ import { experimentTags } from "./generatorExperiment";
 import { supabase } from "./supabase";
 
 const DEFAULT_AI_LIMIT = 5;
+export const WARMING_THRESHOLD_MS = 6000;
 
 // One member's BORG AI: today's credits and a generate() that spends one through the
 // generate-borg-name edge function. Shared by the BORG AI card and the jug configurator.
@@ -12,10 +13,20 @@ export default function useBorgAi(userId) {
   const [result, setResult] = useState(null);
   const [credits, setCredits] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [warming, setWarming] = useState(false);
   const [error, setError] = useState(null);
   const busyRef = useRef(false);
   const activeUserRef = useRef(userId);
   activeUserRef.current = userId;
+
+  useEffect(() => {
+    if (!loading) {
+      setWarming(false);
+      return undefined;
+    }
+    const timer = setTimeout(() => setWarming(true), WARMING_THRESHOLD_MS);
+    return () => clearTimeout(timer);
+  }, [loading]);
 
   useEffect(() => {
     setResult(null);
@@ -79,5 +90,5 @@ export default function useBorgAi(userId) {
     [avoid, loading, outOfCredits, userId]
   );
 
-  return { result, credits, outOfCredits, loading, error, generate };
+  return { result, credits, outOfCredits, loading, warming, error, generate };
 }
