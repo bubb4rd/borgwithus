@@ -1,0 +1,624 @@
+/* ==========================================================================
+   BORG AI: Full overview page (/borgai)
+   Matches FigCraft `BORG AI / Desktop (1440)` & `BORG AI / Mobile (390)`
+   ========================================================================== */
+
+.borg-ai-page {
+  min-height: 100svh;
+  background: var(--bg);
+}
+
+/* ---------- sky hero banner ---------- */
+
+.borg-ai-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: clamp(500px, min(44vw, 72svh), 720px);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  background-color: #0058be;
+  background-size: cover;
+  background-position: right 44%;
+  background-repeat: no-repeat;
+  color: #ffffff;
+  box-shadow: 0 16px 40px rgba(0, 85, 184, 0.16);
+}
+
+.borg-ai-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(0, 52, 118, 0.34) 0%, rgba(0, 84, 180, 0) 38%),
+    linear-gradient(
+      90deg,
+      rgba(0, 52, 122, 0.76) 0%,
+      rgba(0, 76, 168, 0.46) 50%,
+      rgba(0, 102, 204, 0.04) 80%
+    );
+  pointer-events: none;
+}
+
+.borg-ai-hero-grid {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  align-items: center;
+  gap: 24px;
+  padding: clamp(32px, 4.5vw, 68px) clamp(22px, 4.5vw, 64px) clamp(40px, 5vw, 72px);
+}
+
+.borg-ai-hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(0.95rem, 1.4vw, 1.25rem);
+  max-width: 560px;
+}
+
+.borg-ai-hero-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.27em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2.5rem, 4.6vw, 3.75rem);
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+}
+
+.borg-ai-hero-mark {
+  width: 0.88em;
+  height: 0.88em;
+  flex-shrink: 0;
+}
+
+.borg-ai-hero-lede {
+  max-width: 52ch;
+  font-size: clamp(1rem, 1.35vw, 1.125rem);
+  line-height: 1.56;
+  color: rgba(255, 255, 255, 0.94);
+}
+
+.borg-ai-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.15rem;
+}
+
+.borg-ai-hero-actions .btn {
+  min-height: 44px;
+  padding: 0 1.5rem;
+  font-size: 0.9375rem;
+}
+
+.borg-ai-hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.75rem;
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.borg-ai-meta-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.56);
+}
+
+.borg-ai-hero-spacer {
+  min-height: 1px;
+}
+
+/* ---------- shared section rhythm ---------- */
+
+.borg-ai-section {
+  padding-block: clamp(44px, 5vw, 68px);
+}
+
+.borg-ai-section-head {
+  margin-bottom: clamp(24px, 2.8vw, 34px);
+}
+
+/* ---------- under the hood: BORG-IX1 panel + Quickies ---------- */
+
+.borg-ai-hood-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 851fr) minmax(0, 413fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.borg-ai-model-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 32px;
+  border-radius: var(--radius-xl);
+  background: var(--blue-gradient);
+  color: #ffffff;
+  box-shadow: var(--shadow-blue);
+}
+
+.borg-ai-model-watermark {
+  position: absolute;
+  top: -18px;
+  right: -4px;
+  color: #ffffff;
+  opacity: 0.085;
+  pointer-events: none;
+}
+
+.borg-ai-model-copy {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.borg-ai-model-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 2vw, 1.625rem);
+  font-weight: 700;
+  line-height: 1.23;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.borg-ai-model-mark {
+  flex-shrink: 0;
+}
+
+.borg-ai-model-copy p {
+  font-size: 1rem;
+  line-height: 1.625;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.borg-ai-model-copy strong {
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.borg-ai-guidelines-box {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 22px;
+  border-radius: var(--radius-md);
+  background: rgba(0, 53, 109, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+}
+
+.borg-ai-guidelines-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.37;
+  color: #ffffff;
+}
+
+.borg-ai-guidelines-icon {
+  flex-shrink: 0;
+  color: #ffffff;
+}
+
+.borg-ai-guidelines-copy {
+  font-size: 1rem;
+  line-height: 1.5;
+  color: #ffffff;
+}
+
+/* ---------- Quickies cardless interactive accordion ---------- */
+
+.borg-ai-quickies {
+  padding: 4px 0 4px 8px;
+}
+
+.borg-ai-quickies-title {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.017em;
+  color: var(--ink);
+  padding-bottom: 12px;
+}
+
+.borg-ai-quickies-list {
+  border: 0;
+}
+
+.borg-ai-quickie-item + .borg-ai-quickie-item {
+  border-top: 1px solid #e2eaf3;
+}
+
+.borg-ai-quickie-heading {
+  margin: 0;
+}
+
+.borg-ai-quickie-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.375;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.16s ease, padding 0.22s ease-out;
+}
+
+.borg-ai-quickie-trigger:hover {
+  color: var(--blue-deep);
+}
+
+.borg-ai-quickie-trigger:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.borg-ai-quickie-item.is-open .borg-ai-quickie-trigger {
+  padding: 16px 0 8px;
+  font-weight: 700;
+}
+
+.borg-ai-quickie-chevron {
+  flex-shrink: 0;
+  color: #64748b;
+  transition: transform 0.22s ease-out, color 0.22s ease-out;
+}
+
+.borg-ai-quickie-chevron.is-open {
+  color: var(--blue-deep);
+  transform: rotate(180deg);
+}
+
+.borg-ai-quickie-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.22s ease-out,
+    opacity 0.22s ease-out,
+    visibility 0.22s ease-out;
+}
+
+.borg-ai-quickie-item.is-open .borg-ai-quickie-panel {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+}
+
+.borg-ai-quickie-answer-wrap {
+  overflow: hidden;
+}
+
+.borg-ai-quickie-answer {
+  padding: 0 28px 16px 12px;
+  font-size: 0.9375rem;
+  line-height: 1.47;
+  color: var(--ink-2);
+}
+
+/* ---------- while it's in beta + daily roll pass ---------- */
+
+.borg-ai-beta-section {
+  padding-bottom: clamp(64px, 7.5vw, 112px);
+}
+
+.borg-ai-beta-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "title ticket"
+    "notes ticket";
+  align-items: center;
+  column-gap: clamp(28px, 3vw, 48px);
+  row-gap: 24px;
+}
+
+.borg-ai-beta-title {
+  grid-area: title;
+  align-self: end;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-align: left;
+}
+
+.borg-ai-beta-notes {
+  grid-area: notes;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.borg-ai-beta-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.borg-ai-beta-icon {
+  flex-shrink: 0;
+  color: var(--blue);
+  margin-top: 1px;
+}
+
+.borg-ai-beta-note-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.borg-ai-beta-note-copy h3 {
+  font-family: var(--font-display);
+  font-size: 1.3125rem;
+  font-weight: 700;
+  line-height: 1.24;
+  letter-spacing: -0.012em;
+  color: var(--ink);
+}
+
+.borg-ai-beta-note-copy p {
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.borg-ai-beta-rule {
+  height: 1px;
+  width: 100%;
+  background: #dde6f1;
+}
+
+.borg-ai-beta-ticket {
+  grid-area: ticket;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 10px;
+}
+
+.borg-ai-ticket-stage {
+  width: 100%;
+  max-width: 530px;
+  margin: 0;
+  transform: rotate(5deg);
+  filter: drop-shadow(0 14px 26px rgba(0, 90, 184, 0.14));
+}
+
+.borg-ai-ticket-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* ---------- entrance motion matching landing hero ---------- */
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .borg-ai-hero {
+    animation: heroCardIn 880ms var(--ease-apple) backwards;
+  }
+
+  .borg-ai-hero-title {
+    animation: revealUp 820ms var(--ease-apple) 190ms backwards;
+  }
+
+  .borg-ai-hero-lede {
+    animation: revealUp 800ms var(--ease-apple) 300ms backwards;
+  }
+
+  .borg-ai-hero-actions {
+    animation: revealUp 780ms var(--ease-apple) 390ms backwards;
+  }
+
+  .borg-ai-hero-meta {
+    animation: revealUp 760ms var(--ease-apple) 470ms backwards;
+  }
+
+  .borg-ai-hero:focus-within,
+  .borg-ai-hero-actions:focus-within {
+    animation: none;
+  }
+}
+
+@media screen and (prefers-reduced-motion: reduce) {
+  .borg-ai-quickie-trigger,
+  .borg-ai-quickie-chevron,
+  .borg-ai-quickie-panel {
+    transition: none;
+  }
+}
+
+/* ---------- responsive ---------- */
+
+@media (max-width: 960px) {
+  .borg-ai-hood-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .borg-ai-quickies {
+    padding: 8px 4px 0;
+  }
+
+  .borg-ai-beta-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "title"
+      "ticket"
+      "notes";
+    row-gap: 24px;
+  }
+
+  .borg-ai-beta-title {
+    text-align: center;
+  }
+
+  .borg-ai-beta-ticket {
+    padding: 14px 12px;
+  }
+
+  .borg-ai-ticket-stage {
+    max-width: 360px;
+    transform: rotate(4deg);
+  }
+}
+
+@media (max-width: 768px) {
+  .borg-ai-hero {
+    min-height: 620px;
+    background-color: #014cad;
+    background-size: 112% auto;
+    background-position: center calc(100% + 2px);
+  }
+
+  .borg-ai-hero-scrim {
+    background: linear-gradient(
+      180deg,
+      rgba(1, 76, 173, 1) 0%,
+      rgba(1, 76, 173, 0.8) 48%,
+      rgba(1, 76, 173, 0) 68%
+    );
+  }
+
+  .borg-ai-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    padding: 24px 20px 24px;
+  }
+
+  .borg-ai-hero-copy {
+    align-items: center;
+    text-align: center;
+    margin-inline: auto;
+    gap: 1rem;
+  }
+
+  .borg-ai-hero-actions,
+  .borg-ai-hero-meta {
+    justify-content: center;
+  }
+
+  .borg-ai-hero-spacer {
+    min-height: 250px;
+  }
+
+  .borg-ai-model-card {
+    padding: 24px;
+    gap: 20px;
+  }
+
+  .borg-ai-model-watermark {
+    width: 120px;
+    height: 120px;
+    top: -14px;
+    right: -14px;
+  }
+
+  .borg-ai-model-copy {
+    gap: 12px;
+  }
+
+  .borg-ai-model-copy p {
+    font-size: 0.9375rem;
+    line-height: 1.53;
+  }
+
+  .borg-ai-guidelines-box {
+    padding: 16px;
+  }
+
+  .borg-ai-guidelines-head {
+    font-size: 1.0625rem;
+  }
+
+  .borg-ai-guidelines-copy {
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+
+  .borg-ai-beta-notes {
+    gap: 20px;
+  }
+
+  .borg-ai-beta-note {
+    gap: 12px;
+  }
+
+  .borg-ai-beta-note-copy {
+    gap: 6px;
+  }
+
+  .borg-ai-beta-note-copy h3 {
+    font-size: 1.125rem;
+  }
+
+  .borg-ai-beta-note-copy p {
+    font-size: 0.9375rem;
+    line-height: 1.47;
+  }
+}
+
+@media (max-width: 640px) {
+  .borg-ai-hero {
+    min-height: 620px;
+    border-radius: 20px;
+    background-size: 150% auto;
+    background-position: 82% calc(100% + 2px);
+  }
+
+  .borg-ai-hero-title {
+    font-size: clamp(2.25rem, 10vw, 2.5rem);
+  }
+
+  .borg-ai-hero-lede {
+    font-size: 0.9375rem;
+    line-height: 1.53;
+  }
+
+  .borg-ai-hero-meta {
+    font-size: 0.8125rem;
+  }
+
+  .borg-ai-hero-spacer {
+    min-height: clamp(230px, 60vw, 260px);
+  }
+}

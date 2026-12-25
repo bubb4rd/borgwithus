@@ -1,8 +1,8 @@
 import { supabase } from "../../lib/supabase";
 
 // AI Borg Studio data. Like the dashboard, everything goes through admin-only functions
-// (is_borg_admin()), defined in supabase/migrations/20261013000000_borg_ai_studio.sql; the tables
-// behind them have no grants.
+// (is_borg_admin()), defined in supabase/migrations/20261013000000_borg_ai_studio.sql and
+// 20261026000000_borg_ai_durable_jobs.sql; the tables behind them have no grants.
 //
 //   get_borg_studio(p_ratings = 200) -> {
 //     prompts:  [{ id, version, label, system_prompt, temperature, example_count, is_live,
@@ -14,38 +14,33 @@ import { supabase } from "../../lib/supabase";
 //   }
 //   get_borg_ai_feedback(p_days = 30) -> [{ name, original, source, rolls, last_rolled_at, likes,
 //                                           dislikes }]   live AI names members reacted to
-//     (supabase/migrations/20261015000000_borg_ai_dislikes.sql)
-//   get_borg_ai_training_data() -> { ratings: [...every rating, oldest first], liked: [{ name,
-//                                    original, source, likes, dislikes }], examples: [{ original,
-//                                    name }] }   fine-tuning sources, built into files by
-//     trainingData.js (supabase/migrations/20261016000000_borg_ai_training.sql)
-// The board pool (names already on the board, for the example pool's quick add) is public.borgs,
-// shared through BorgsContext (supabase/migrations/20261018000000_borg_catalog.sql).
-//   save_borg_prompt(p_label, p_system_prompt, p_temperature, p_example_count) -> prompt
-//     Versions are immutable so every rating stays tied to the exact prompt that made the name;
-//     editing saves the next version.
-//   set_live_borg_prompt(p_id) -> void         exactly one version is live afterwards
-//   add_borg_example(p_original, p_name) -> example
-//   set_borg_example_enabled(p_id, p_enabled) -> void
-//   rate_borg_name(p_id, p_prompt_id, p_theme, p_original, p_name, p_source, p_verdict, p_reason,
-//                  p_fixed_name, p_topic) -> rating   p_id null inserts, otherwise re-rates that row;
-//                  p_topic (the batch's random topic) is kept only when the theme is blank
-//     (supabase/migrations/20261019000000_borg_ai_rating_topics.sql)
+//   get_borg_ai_training_data() -> { ratings, liked, examples }
+//   get_studio_runs(p_limit = 24) -> [{ id, prompt_id, slot, mode, batch_group, is_prefetch,
+//                                       theme, topic, status, started_at, finished_at, ms,
+//                                       result, error }]
+//   promote_studio_run(p_id) -> void
+//   save_borg_prompt / set_live_borg_prompt / add_borg_example / set_borg_example_enabled /
+//   rate_borg_name
 //
 // Test batches come from the borg-ai-studio edge function (admins only, spends no credits, logs
 // no rolls; see supabase/functions/borg-ai-studio/index.ts):
-//   { promptId, theme, topic?, avoid } -> { pairs: [{ original, name, source, swap }], dropped,
-//                                           lost: [{ original, name, reason }], topic,
-//                                           prompt: { system, user }, raw, ms }
-//   lost: the model's originals that offer no name; reason "known-original" | "known-name" | "no-name".
-//   topic (blank theme only) reuses a random topic, so two versions can be compared on one task.
+//   { promptId, comparePromptId?, theme, topic?, avoid, isPrefetch? }
+//   Returns 202 { status: "pending", mode, batchGroup, runs } when EdgeRuntime.waitUntil is active
+//   (or settled JSON synchronously in fallback environments).
 
 /** Originals per batch, set by BATCH_SIZE in supabase/functions/_shared/borg-ai.ts. */
-export const BATCH_SIZE = 5;
+export const BATCH_SIZE = 8;
 export const MAX_THEME_LENGTH = 120;
 
 /** Letters and digits only, lower-cased: "Sponge Borg" and "SpongeBorg" share one key. */
 export const nameKey = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, "");
+
+function isMissingRpcError(error) {
+  if (!error) return false;
+  const code = String(error.code ?? "");
+  const message = String(error.message ?? "");
+  return code === "PGRST202" || code === "42883" || /could not find the function|does not exist/i.test(message);
+}
 
 async function rpc(name, args) {
   const { data: result, error } = await supabase.rpc(name, args);
@@ -71,18 +66,112 @@ export async function fetchStudio() {
   };
 }
 
-/** "borg" fused into a word, like the edge function and submissions require of every name. */
+/**
+ * Fetches the admin's durable Studio runs from Postgres. Returns null if the durable-jobs
+ * migration hasn't been applied yet so the UI degrades cleanly to in-memory persistence.
+ */
+export async function fetchStudioRuns(limit = 24) {
+  if (!supabase) return null;
+  const { data: rows, error } = await supabase.rpc("get_studio_runs", { p_limit: limit });
+  if (error) {
+    if (isMissingRpcError(error)) return null;
+    throw new Error(error.message || "Request failed");
+  }
+  return Array.isArray(rows) ? rows : [];
+}
+
+/** Promotes a prefetched background run into a normal persisted run when adopted. */
+export async function promoteStudioRun(id) {
+  if (!supabase || id == null) return;
+  try {
+    await supabase.rpc("promote_studio_run", { p_id: id });
+  } catch {
+    // Best-effort promotion; in-memory state already shows the run.
+  }
+}
+
+/**
+ * Fetches the passive Studio Triage Inbox (pending candidates, passive config, and 7-day supply
+ * stats). Returns null if the passive-inbox migration hasn't been applied yet so the UI degrades
+ * cleanly.
+ */
+export async function fetchInbox(limit = 60) {
+  if (!supabase) return null;
+  const { data, error } = await supabase.rpc("get_borg_ai_inbox", { p_limit: limit });
+  if (error) {
+    if (isMissingRpcError(error)) return null;
+    throw new Error(error.message || "Request failed");
+  }
+  return {
+    pendingCount: data?.pending_count ?? 0,
+    config: data?.config ?? null,
+    stats: data?.stats ?? null,
+    items: Array.isArray(data?.items) ? data.items : [],
+  };
+}
+
+export const updatePassiveConfig = (cfg) =>
+  rpc("update_borg_ai_passive_config", {
+    p_slipstream_enabled: cfg.slipstream_enabled,
+    p_nightly_enabled: cfg.nightly_enabled,
+    p_inbox_cap: cfg.inbox_cap,
+    p_min_swap_score: cfg.min_swap_score,
+    p_slipstream_cooldown_min: cfg.slipstream_cooldown_min,
+    p_nightly_max_batches: cfg.nightly_max_batches,
+    p_topic_mode: cfg.topic_mode,
+    p_focus_themes: cfg.focus_themes,
+  });
+
+export const decideInboxCandidate = ({ id, action, reason = null, fixedName = null, star = false }) =>
+  rpc("decide_borg_ai_candidate", {
+    p_id: id,
+    p_action: action,
+    p_reason: reason || null,
+    p_fixed_name: fixedName || null,
+    p_star: Boolean(star),
+  });
+
+export const undoInboxCandidate = (id) => rpc("undo_borg_ai_candidate", { p_id: id });
+
+export const clearInbox = () => rpc("clear_borg_ai_inbox");
+
+/** Triggers a manual low-priority top-up burst via the borg-ai-passive edge function. */
+export async function triggerPassiveBurst({ maxBatches } = {}) {
+  const { data: payload, error } = await supabase.functions.invoke("borg-ai-passive", {
+    body: {
+      force: true,
+      ...(typeof maxBatches === "number" ? { maxBatches } : {}),
+    },
+  });
+  const body = error ? await error.context?.json?.().catch(() => null) : payload;
+  if (error && !body?.status) {
+    throw new Error(body?.error ?? "Couldn't run passive top-up. Try again.");
+  }
+  return body ?? { status: "ok", added: 0, batches: 0 };
+}
+
+/** "borg" fused into a word (LeBorg, Heisenborg). */
 export const FUSED_BORG = /\w+borg|borg\w+/i;
 
 /**
- * Every name on the board an example can be made from (BorgsContext rows), one per name. Names
- * without "borg" fused into a word can't be examples, so they're left out.
+ * True when `name` works as a BORG example: either "borg" is fused into a word (Heisenborg) or
+ * standalone "Borg" replaces a word inside a multi-word phrase (Brown vs. Borg of Education,
+ * Borg in the USA), matching `isUsableName` in supabase/functions/_shared/borg-ai.ts.
+ */
+export function isUsableExampleName(name) {
+  if (typeof name !== "string") return false;
+  if (FUSED_BORG.test(name)) return true;
+  return /\bborg\b/i.test(name) && name.trim().split(/[\s-]+/).filter(Boolean).length >= 2;
+}
+
+/**
+ * Every name on the board an example can be made from (BorgsContext rows), one per name.
  */
 export function boardPool(rows) {
   const pool = new Map();
   for (const row of rows) {
     const key = nameKey(row.name);
-    if (key && FUSED_BORG.test(row.name) && !pool.has(key)) pool.set(key, { ...row, key });
+    if (key && isUsableExampleName(row.name) && !pool.has(key)) pool.set(key, { ...row, key });
   }
   return [...pool.values()];
 }
@@ -121,13 +210,51 @@ export const rateName = ({ id, promptId, theme, topic, original, name, source, v
     p_topic: topic ?? null,
   });
 
-/** `avoid`: the site's own names (BorgsContext), like a member roll. */
-export async function generateBatch({ promptId, theme, topic, avoid }) {
+/**
+ * Starts a single or compare Studio test batch. Handles both durable 202 background responses and
+ * synchronous fallback responses seamlessly.
+ */
+export async function startStudioBatch({
+  promptId,
+  comparePromptId = null,
+  theme,
+  topic = null,
+  avoid,
+  isPrefetch = false,
+}) {
+  const requestBody = {
+    promptId,
+    theme,
+    topic,
+    avoid,
+    async: true,
+    ...(comparePromptId != null ? { comparePromptId } : {}),
+    ...(isPrefetch ? { isPrefetch: true } : {}),
+  };
   const { data: payload, error } = await supabase.functions.invoke("borg-ai-studio", {
-    body: { promptId, theme, topic, avoid },
+    body: requestBody,
   });
-  // Non-2xx responses still carry { error } in the body.
+  // Non-2xx responses still carry { error, prompt?, topic? } in the body.
   const body = error ? await error.context?.json?.().catch(() => null) : payload;
+
+  if (!error && body?.status === "pending" && Array.isArray(body?.runs)) {
+    return {
+      async: true,
+      mode: body.mode === "compare" ? "compare" : "single",
+      batchGroup: body.batchGroup ?? null,
+      runs: body.runs,
+    };
+  }
+
+  if (!error && body?.status === "settled" && Array.isArray(body?.runs)) {
+    return {
+      async: false,
+      mode: body.mode === "compare" ? "compare" : "single",
+      batchGroup: body.batchGroup ?? null,
+      runs: body.runs,
+    };
+  }
+
   if (!Array.isArray(body?.pairs)) {
     // A timed-out batch still says what was sent, so the prompt can be trimmed.
     throw Object.assign(new Error(body?.error ?? "BORG AI couldn't be reached. Try again."), {
@@ -135,13 +262,27 @@ export async function generateBatch({ promptId, theme, topic, avoid }) {
       topic: body?.topic ?? null,
     });
   }
+
   return {
-    pairs: body.pairs,
-    dropped: body.dropped ?? [],
-    lost: body.lost ?? [],
-    topic: body.topic ?? null,
-    prompt: body.prompt ?? null,
-    raw: body.raw ?? "",
-    ms: body.ms ?? null,
+    async: false,
+    mode: "single",
+    id: body.id ?? null,
+    batchGroup: body.batchGroup ?? null,
+    batch: {
+      pairs: body.pairs,
+      dropped: body.dropped ?? [],
+      lost: body.lost ?? [],
+      topic: body.topic ?? null,
+      prompt: body.prompt ?? null,
+      raw: body.raw ?? "",
+      ms: body.ms ?? null,
+    },
   };
+}
+
+/** Legacy helper kept for synchronous callers/tests. */
+export async function generateBatch({ promptId, theme, topic, avoid }) {
+  const started = await startStudioBatch({ promptId, theme, topic, avoid });
+  if (started.batch) return started.batch;
+  throw new Error("Batch is running in the background.");
 }

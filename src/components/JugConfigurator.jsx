@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import data from "../data.json";
 import { useAuth } from "../context/AuthContext";
 import { useBorgs } from "../context/BorgsContext";
@@ -16,7 +17,6 @@ import useBorgAi from "../lib/useBorgAi";
 import useReveal from "../lib/useReveal";
 import { MAX_THEME_LENGTH } from "./AiGenerator";
 import { pickDifferent } from "./Borg";
-import { useBorgAiBeta } from "./BorgAiLabel";
 import DislikeButton from "./DislikeButton";
 import LikeButton from "./LikeButton";
 import "./JugConfigurator.css";
@@ -198,22 +198,51 @@ function AiCreditsHeader({ credits }) {
 }
 
 export default function JugConfigurator() {
+  const { hash } = useLocation();
   const { names } = useBorgs();
   const { user, ready, online } = useAuth();
-  const beta = useBorgAiBeta();
   const ai = useBorgAi(user?.id ?? null);
+
+  const [localDraft, setLocalDraft] = useState({ source: "classic", name: null, flavourName: null });
+  const draft = ai.jugDraft ?? localDraft;
+  const updateDraft = ai.setJugDraft ?? setLocalDraft;
+
+  const source = draft.source;
+  const name = draft.name;
+  const flavour = data.mio.find((option) => option.name === draft.flavourName) ?? null;
+
+  const setSource = useCallback(
+    (nextSource) => {
+      updateDraft((current) =>
+        current.source === nextSource ? current : { ...current, source: nextSource }
+      );
+    },
+    [updateDraft]
+  );
+
+  const setName = useCallback(
+    (nextName) => {
+      updateDraft((current) => ({ ...current, name: nextName }));
+    },
+    [updateDraft]
+  );
+
+  const setFlavour = useCallback(
+    (nextFlavour) => {
+      updateDraft((current) => ({ ...current, flavourName: nextFlavour?.name ?? null }));
+    },
+    [updateDraft]
+  );
 
   const [assets, setAssets] = useState(null);
   const [assetError, setAssetError] = useState(false);
-  const [source, setSource] = useState("classic");
-  const [theme, setTheme] = useState("");
-  const [name, setName] = useState(null);
-  const [flavour, setFlavour] = useState(null);
   const [file, setFile] = useState(null);
   const [exportError, setExportError] = useState(null);
   const [canShare, setCanShare] = useState(false);
   const [shareNote, setShareNote] = useState(null);
   const shareTimerRef = useRef(null);
+  const autoSwitchedPendingRef = useRef(null);
+  const mountedUnseenIdRef = useRef(ai.unseenFinish?.id ?? null);
 
   useEffect(() => () => clearTimeout(shareTimerRef.current), []);
 
@@ -264,6 +293,49 @@ export default function JugConfigurator() {
     }
   }, []);
 
+  const canUseAi = Boolean(online && ready && user);
+  const isAi = source === "ai" && canUseAi;
+  const aiPendingId = ai.pending?.id ?? null;
+  const { unseenFinish, acknowledgeFinish } = ai;
+
+  // Returning to the page while a BORG AI roll is in flight: open BORG AI mode once for that job.
+  useEffect(() => {
+    if (!canUseAi || aiPendingId == null) return;
+    if (autoSwitchedPendingRef.current === aiPendingId) return;
+    autoSwitchedPendingRef.current = aiPendingId;
+    setSource("ai");
+  }, [canUseAi, aiPendingId, setSource]);
+
+  // Apply newly finished BORG AI rolls (whether finished live while on BORG AI, or finished while
+  // the user was away on another page / closed tab). If the user stayed here and actively switched
+  // to Classic while waiting, keep their Classic jug and show a ready dot on the BORG AI toggle.
+  useEffect(() => {
+    if (!canUseAi || !unseenFinish) return;
+    const finishedWhileAway =
+      Boolean(unseenFinish.recovered) || mountedUnseenIdRef.current === unseenFinish.id;
+    if (!isAi && !finishedWhileAway) return;
+
+    if (finishedWhileAway) mountedUnseenIdRef.current = null;
+    if (unseenFinish.outcome === "named" && unseenFinish.name) {
+      updateDraft((current) => ({
+        ...current,
+        source: "ai",
+        name: { text: unseenFinish.name, source: "ai", rollId: unseenFinish.id },
+      }));
+    } else if (finishedWhileAway) {
+      setSource("ai");
+    }
+    acknowledgeFinish();
+  }, [canUseAi, isAi, unseenFinish, acknowledgeFinish, updateDraft, setSource]);
+
+  // If the user switches to BORG AI mode and hasn't loaded an AI name onto the jug yet, show
+  // their latest AI roll right away so they can view, rate, save or share it.
+  useEffect(() => {
+    if (!isAi || ai.loading || !ai.result) return;
+    if (name?.source === "ai") return;
+    setName({ text: ai.result, source: "ai", rollId: ai.selectedRollId });
+  }, [isAi, ai.loading, ai.result, ai.selectedRollId, name?.source, setName]);
+
   const rollName = () => {
     if (!names.length) return;
     const next = pickDifferent(names, name?.source === "classic" ? name.text : null);
@@ -271,10 +343,14 @@ export default function JugConfigurator() {
     logRoll("borg", next);
   };
 
-  const submitAi = async (event) => {
+  const submitAi = (event) => {
     event.preventDefault();
-    const generated = await ai.generate(theme);
-    if (generated) setName({ text: generated, source: "ai" });
+    ai.generate(ai.theme);
+  };
+
+  const selectAiRoll = (roll) => {
+    ai.selectRoll(roll);
+    setName({ text: roll.name, source: "ai", rollId: roll.id });
   };
 
   const chooseFlavour = (next) => {
@@ -340,8 +416,19 @@ export default function JugConfigurator() {
     }
   };
 
-  const canUseAi = Boolean(online && ready && user);
-  const isAi = source === "ai" && canUseAi;
+  useEffect(() => {
+    if (canUseAi && hash === "#ai") {
+      setSource("ai");
+    }
+  }, [canUseAi, hash, setSource]);
+
+  const aiTabBadge = !isAi && canUseAi
+    ? ai.loading
+      ? "loading"
+      : ai.unseenFinish?.outcome === "named"
+        ? "ready"
+        : null
+    : null;
 
   return (
     <section
@@ -390,10 +477,24 @@ export default function JugConfigurator() {
                     aria-pressed={isAi}
                     className={isAi ? "is-active" : ""}
                     disabled={!canUseAi}
-                    title={canUseAi ? undefined : "Log in to use BORG AI"}
+                    title={
+                      !canUseAi
+                        ? "Log in to use BORG AI"
+                        : aiTabBadge === "loading"
+                          ? "BORG AI is still cooking your roll"
+                          : aiTabBadge === "ready"
+                            ? "Your BORG AI roll is ready"
+                            : undefined
+                    }
                     onClick={() => canUseAi && setSource("ai")}
                   >
-                    BORG AI
+                    <span>BORG AI</span>
+                    {aiTabBadge && (
+                      <span
+                        className={`jug-seg-dot is-${aiTabBadge}`}
+                        aria-label={aiTabBadge === "loading" ? "generating" : "roll ready"}
+                      />
+                    )}
                   </button>
                 </div>
               ) : (
@@ -405,11 +506,11 @@ export default function JugConfigurator() {
 
             <div className="jug-name-well">
               <p
-                key={name?.text ?? `empty-${source}`}
+                key={name?.text ?? (isAi && ai.loading ? "loading" : `empty-${source}`)}
                 className={`jug-name${name ? " is-set" : " is-empty"}`}
                 aria-live="polite"
               >
-                {name?.text ?? (isAi ? "Ask BORG AI" : "Roll a BORG")}
+                {name?.text ?? (isAi ? (ai.loading ? "Cooking up a BORG…" : "Ask BORG AI") : "Roll a BORG")}
               </p>
               <div className="jug-name-rate">
                 <LikeButton name={name?.text ?? null} from="/#borg" compact disabled={!name} />
@@ -427,11 +528,11 @@ export default function JugConfigurator() {
                   <input
                     className="jug-input"
                     type="text"
-                    value={theme}
+                    value={ai.theme}
                     maxLength={MAX_THEME_LENGTH}
                     placeholder="Optional theme: your team, your city, finals week..."
                     aria-label="BORG AI theme (optional)"
-                    onChange={(event) => setTheme(event.target.value)}
+                    onChange={(event) => ai.setTheme(event.target.value)}
                   />
                   <button
                     type="submit"
@@ -442,9 +543,11 @@ export default function JugConfigurator() {
                     {ai.loading ? <ThinkingLabel /> : "Roll BORG"}
                   </button>
                 </div>
-                {ai.loading && ai.warming && (
+                {ai.loading && (
                   <p className="jug-ai-note" role="status" aria-live="polite">
-                    Waking up BORG AI from a cold start — the first roll can take up to a minute.
+                    {ai.warming
+                      ? "Waking up BORG AI from a cold start — the first roll can take up to a minute. Safe to switch pages and come back."
+                      : "Cooking in the background — you can switch pages or come back without losing your roll."}
                   </p>
                 )}
                 {ai.error && (
@@ -452,14 +555,34 @@ export default function JugConfigurator() {
                     {ai.error}
                   </p>
                 )}
-                <button
-                  type="button"
-                  className="jug-beta-link"
-                  aria-haspopup="dialog"
-                  onClick={beta.open}
-                >
-                  Learn more about BORG AI
-                </button>
+                {ai.history.length > 0 && (
+                  <div className="jug-ai-history" aria-label="Your recent BORG AI rolls">
+                    <div className="jug-ai-history-head">
+                      <span className="jug-ai-history-label">Your recent AI rolls</span>
+                      <span className="jug-ai-history-count">{ai.history.length}</span>
+                    </div>
+                    <div className="jug-ai-history-list">
+                      {ai.history.map((roll) => {
+                        const active = name?.source === "ai" && name.text === roll.name;
+                        return (
+                          <button
+                            key={roll.id}
+                            type="button"
+                            className={`jug-ai-history-chip${active ? " is-active" : ""}`}
+                            aria-pressed={active}
+                            title={roll.theme ? `Theme: ${roll.theme}` : "Random theme"}
+                            onClick={() => selectAiRoll(roll)}
+                          >
+                            {roll.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+                <Link to="/borgai" className="jug-beta-link">
+                  Learn more about BORG AI →
+                </Link>
               </form>
             )}
           </div>
@@ -526,8 +649,6 @@ export default function JugConfigurator() {
           </div>
         </div>
       </div>
-
-      {beta.dialog}
     </section>
   );
 }

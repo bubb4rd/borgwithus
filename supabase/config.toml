@@ -383,6 +383,10 @@ inspector_port = 8083
 # The Deno major version to use.
 deno_version = 2
 
+# borg-ai-passive authenticates callers itself via either X-Passive-Secret (cron) or an admin JWT.
+[functions.borg-ai-passive]
+verify_jwt = false
+
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 

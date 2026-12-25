@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { logGeneratorEvent } from "../lib/generatorExperiment";
@@ -54,8 +54,25 @@ function LockedPanel() {
 }
 
 function GeneratorPanel({ userId }) {
-  const [theme, setTheme] = useState("");
-  const { result, credits, outOfCredits, loading, warming, error, generate } = useBorgAi(userId);
+  const {
+    result,
+    history,
+    credits,
+    outOfCredits,
+    loading,
+    warming,
+    error,
+    theme,
+    setTheme,
+    unseenFinish,
+    acknowledgeFinish,
+    selectRoll,
+    generate,
+  } = useBorgAi(userId);
+
+  useEffect(() => {
+    if (unseenFinish) acknowledgeFinish();
+  }, [unseenFinish, acknowledgeFinish]);
 
   const onSubmit = (event) => {
     event.preventDefault();
@@ -92,15 +109,39 @@ function GeneratorPanel({ userId }) {
           )}
         </div>
       </div>
-      {loading && warming && (
+      {loading && (
         <p className="ai-note" role="status" aria-live="polite">
-          Waking up BORG AI from a cold start — the first roll can take up to a minute.
+          {warming
+            ? "Waking up BORG AI from a cold start — the first roll can take up to a minute. Safe to switch pages and come back."
+            : "Cooking in the background — you can switch pages or come back without losing your roll."}
         </p>
       )}
       {error && (
         <p className="form-error" role="alert">
           {error}
         </p>
+      )}
+      {history.length > 0 && (
+        <div className="ai-history" aria-label="Your recent BORG AI rolls">
+          <span className="label-key">Your recent AI rolls</span>
+          <div className="ai-history-list">
+            {history.map((roll) => {
+              const active = !loading && result === roll.name;
+              return (
+                <button
+                  key={roll.id}
+                  type="button"
+                  className={`ai-history-chip${active ? " is-active" : ""}`}
+                  aria-pressed={active}
+                  title={roll.theme ? `Theme: ${roll.theme}` : "Random theme"}
+                  onClick={() => selectRoll(roll)}
+                >
+                  {roll.name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       )}
       <div className="label-actions ai-actions">
         <button type="submit" className="btn btn-ink" disabled={loading || outOfCredits}>

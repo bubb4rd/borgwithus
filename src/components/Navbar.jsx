@@ -1,9 +1,24 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import TroubleMark from "./TroubleMark";
 
-function AccountMenu({ open, onToggle, onClose }) {
+function SectionLink({ isHome, id, className, onClick, children }) {
+  if (isHome) {
+    return (
+      <a href={`#${id}`} className={className} onClick={onClick}>
+        {children}
+      </a>
+    );
+  }
+  return (
+    <Link to={`/#${id}`} className={className} onClick={onClick}>
+      {children}
+    </Link>
+  );
+}
+
+function AccountMenu({ isHome, open, onToggle, onClose }) {
   const { user, displayName, isAdmin, logOut } = useAuth();
   const menuRef = useRef(null);
 
@@ -42,12 +57,12 @@ function AccountMenu({ open, onToggle, onClose }) {
       {open && (
         <div className="account-menu">
           {user?.email && <p className="account-email">{user.email}</p>}
-          <a href="#borg" className="account-item" onClick={onClose}>
+          <SectionLink isHome={isHome} id={isHome ? "borg" : "ai"} className="account-item" onClick={onClose}>
             BORG AI credits
-          </a>
-          <a href="#submit" className="account-item" onClick={onClose}>
+          </SectionLink>
+          <SectionLink isHome={isHome} id="submit" className="account-item" onClick={onClose}>
             Submit a BORG
-          </a>
+          </SectionLink>
           {isAdmin && (
             <>
               <Link to="/admin" className="account-item" onClick={onClose}>
@@ -74,29 +89,36 @@ function AccountMenu({ open, onToggle, onClose }) {
   );
 }
 
-function AuthControls({ accountOpen, onToggleAccount, onCloseAccount }) {
+function AuthControls({ isHome, isBorgAi, accountOpen, onToggleAccount, onCloseAccount }) {
   const { online, ready, user } = useAuth();
 
   if (!online) {
     return (
-      <a href="#borg" className="hero-signup-pill">
+      <SectionLink isHome={isHome} id="borg" className="hero-signup-pill">
         Name your BORG
-      </a>
+      </SectionLink>
     );
   }
   if (!ready) return <div className="header-auth" aria-hidden="true" />;
   if (user) {
     return (
-      <AccountMenu open={accountOpen} onToggle={onToggleAccount} onClose={onCloseAccount} />
+      <AccountMenu
+        isHome={isHome}
+        open={accountOpen}
+        onToggle={onToggleAccount}
+        onClose={onCloseAccount}
+      />
     );
   }
 
+  const returnTo = isBorgAi ? "/#ai" : "/#borg";
+
   return (
     <div className="header-auth">
-      <Link to="/login" state={{ from: "/#borg" }} className="hero-login-link">
+      <Link to="/login" state={{ from: returnTo }} className="hero-login-link">
         Log in
       </Link>
-      <Link to="/register" state={{ from: "/#borg" }} className="hero-signup-pill">
+      <Link to="/register" state={{ from: returnTo }} className="hero-signup-pill">
         Sign up
       </Link>
     </div>
@@ -104,6 +126,9 @@ function AuthControls({ accountOpen, onToggleAccount, onCloseAccount }) {
 }
 
 export default function NavBar() {
+  const { pathname } = useLocation();
+  const isHome = pathname === "/";
+  const isBorgAi = pathname === "/borgai" || pathname === "/borg-ai";
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const drawerRef = useRef(null);
@@ -147,25 +172,59 @@ export default function NavBar() {
   };
 
   const closeAccount = useCallback(() => setAccountOpen(false), []);
+  const closeMenu = () => setMenuOpen(false);
 
   return (
     <>
       <header className="hero-navbar">
-        <a href="#home" className="hero-brand" aria-label="BORGwithUS, back to top">
-          <TroubleMark size={32} />
-        </a>
+        {isHome ? (
+          <a href="#home" className="hero-brand" aria-label="BORGwithUS, back to top">
+            <TroubleMark size={32} />
+          </a>
+        ) : (
+          <Link to="/" className="hero-brand" aria-label="BORGwithUS, home">
+            <TroubleMark size={32} />
+          </Link>
+        )}
 
         <nav className="hero-nav-desktop" aria-label="Primary">
           <ul className="hero-nav-list">
-            <li><a href="#what" className="hero-nav-link">What&apos;s a borg</a></li>
-            <li><a href="#recipe" className="hero-nav-link">Recipe</a></li>
-            <li><a href="#borg" className="hero-nav-link">Generator</a></li>
-            <li><a href="#submit" className="hero-nav-link">Submit</a></li>
+            <li>
+              <SectionLink isHome={isHome} id="what" className="hero-nav-link">
+                What&apos;s a borg
+              </SectionLink>
+            </li>
+            <li>
+              <SectionLink isHome={isHome} id="recipe" className="hero-nav-link">
+                Recipe
+              </SectionLink>
+            </li>
+            <li>
+              <Link
+                to="/borgai"
+                className={`hero-nav-link${isBorgAi ? " is-active" : ""}`}
+                aria-current={isBorgAi ? "page" : undefined}
+              >
+                BORG AI
+              </Link>
+            </li>
+            <li>
+              <SectionLink isHome={isHome} id="borg" className="hero-nav-link">
+                Generator
+              </SectionLink>
+            </li>
+            <li>
+              <SectionLink isHome={isHome} id="submit" className="hero-nav-link">
+                Submit
+              </SectionLink>
+            </li>
           </ul>
         </nav>
 
         <div className="hero-nav-right">
           <AuthControls
+            isHome={isHome}
+            isBorgAi={isBorgAi}
             accountOpen={accountOpen}
             onToggleAccount={toggleAccount}
             onCloseAccount={closeAccount}
@@ -201,10 +260,26 @@ export default function NavBar() {
         className={`hero-mobile-drawer${menuOpen ? " is-open" : ""}`}
         aria-label="Mobile navigation"
       >
-        <a href="#what" onClick={() => setMenuOpen(false)}>What&apos;s a borg</a>
-        <a href="#recipe" onClick={() => setMenuOpen(false)}>Recipe</a>
-        <a href="#borg" onClick={() => setMenuOpen(false)}>Generator</a>
-        <a href="#submit" onClick={() => setMenuOpen(false)}>Submit</a>
+        <SectionLink isHome={isHome} id="what" onClick={closeMenu}>
+          What&apos;s a borg
+        </SectionLink>
+        <SectionLink isHome={isHome} id="recipe" onClick={closeMenu}>
+          Recipe
+        </SectionLink>
+        <Link
+          to="/borgai"
+          className={isBorgAi ? "is-active" : undefined}
+          aria-current={isBorgAi ? "page" : undefined}
+          onClick={closeMenu}
+        >
+          BORG AI
+        </Link>
+        <SectionLink isHome={isHome} id="borg" onClick={closeMenu}>
+          Generator
+        </SectionLink>
+        <SectionLink isHome={isHome} id="submit" onClick={closeMenu}>
+          Submit
+        </SectionLink>
       </nav>
     </>
   );

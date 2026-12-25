@@ -13,6 +13,7 @@ import {
   formatDemo,
   isNearDuplicate,
   isTimeoutError,
+  MAX_FORMAT_EXAMPLES,
   MODEL_BUDGET_MS,
   ModelHttpError,
   pickPair,
@@ -49,6 +50,12 @@ Deno.test("swapsSound accepts names that swap one sound for borg", () => {
     ["Rick and Morty", "Rick and Borgy"],
     ["Khloe Kardashian", "Khloe Borgashian"],
     ["Armageddon", "Borgmageddon"],
+    ["The Godfather", "The Borgfather"],
+    ["Gumball", "Gumborg"],
+    ["Stormtroopers", "Borgtroopers"],
+    ["Poltergeist", "Polborgeist"],
+    ["Sauron", "Saborgon"],
+    ["The Statue of Liberty", "The Statue of Liborgy"],
     ["Lost Boys", "Lost Borgs"],
     ["Sweet Baby Ray's", "Sweet Borgby Rays"],
     // Whole-word swaps in multi-word phrases (22% of the classic list)
@@ -101,6 +108,21 @@ Deno.test("swapsSound rejects tacked-on, squashed, consonant-crashed and unrelat
     ["Strauss", "Strausborg"],
     ["Stonewall Jackson", "Stonewall Borgson"],
     ["Mitsubishi", "Mitsuborgshi"],
+    // Unstressed word-end suffixes (-ter, -her, -der, -ker, -ler, -ner, -mar, -gar, -on)
+    ["Dexter", "Dexborg"],
+    ["The Godfather", "The Godfatborg"],
+    ["Harry Potter", "Harry Potborg"],
+    ["Hannibal Lecter", "Hannibal Lecborg"],
+    ["Jimmy Carter", "Jimmy Carborg"],
+    ["Neymar", "Neyborg"],
+    ["Gengar", "Genborg"],
+    ["Darth Vader", "Darth Vaborg"],
+    ["Twitter", "Twitborg"],
+    ["Twizzlers", "Twizzborgs"],
+    ["Stormtroopers", "Stormtrooborgs"],
+    ["London", "Londborg"],
+    ["Clinton", "Clinborg"],
+    ["Homer", "HomBORG"],
   ];
   for (const [original, name] of fakes) {
     assertFalse(swapsSound({ original, name }), `${original} -> ${name} should not count as a swap`);
@@ -118,6 +140,7 @@ Deno.test("codeSwap swaps the most borg-like sound, including whole words in phr
     ["Born in the USA", "Borg in the USA"],
     ["George Washington", "Borg Washington"],
     ["Brown vs. Board of Education", "Brown vs. Borg of Education"],
+    ["Stormtroopers", "Borgtroopers"],
   ];
   for (const [original, name] of swaps) {
     assertEquals(codeSwap(original), name, original);
@@ -136,17 +159,28 @@ Deno.test("codeSwap gives up when no clean swap exists", () => {
     "Hibiscus",
     "Banana",
     "Battleship",
+    "Dexter",
+    "The Godfather",
+    "Harry Potter",
+    "Hannibal Lecter",
+    "Jimmy Carter",
+    "Neymar",
+    "Gengar",
+    "Darth Vader",
+    "Twitter",
+    "Twizzlers",
+    "Richard Nixon",
   ]) {
     assertEquals(codeSwap(original), null, original);
   }
 });
 
-Deno.test("isNearDuplicate catches extensions and respellings of known names", () => {
-  const known = avoidEntries(["Borgan Freeman", "SpongeBorg", "Ron Borgundy", "Borger King"]);
-  for (const name of ["Borgan Freemon", "Sponge Borgs", "Ron Borgundy Bears", "Borger Kong"]) {
+Deno.test("isNearDuplicate catches extensions, inflections and respellings of known names", () => {
+  const known = avoidEntries(["Borgan Freeman", "SpongeBorg", "Ron Borgundy", "Borger King", "Waterborging"]);
+  for (const name of ["Borgan Freemon", "Sponge Borgs", "Ron Borgundy Bears", "Borger Kong", "Waterborg"]) {
     assert(isNearDuplicate(name, known), `${name} should repeat a known name`);
   }
-  for (const name of ["Snoop Doggborg", "Tom Bradyborg"]) {
+  for (const name of ["Snoop Doggborg", "Tom Bradyborg", "Borging"]) {
     assertFalse(isNearDuplicate(name, known), `${name} should be new`);
   }
 });
@@ -255,6 +289,13 @@ Deno.test("pickPair offers both the model's real swap and the code's swap, best-
   assertEquals(result.pair, { original: "Michael Jordan", name: "Michael Borgan", source: "code" });
 });
 
+Deno.test("pickPair keeps a real model swap when codeSwap rejects unstressed endings", () => {
+  const result = pickPair([{ original: "The Godfather", name: "The Borgfather" }], noAvoid(), seeded(12));
+  assertEquals(result.swaps, [{ original: "The Godfather", name: "The Borgfather", source: "model" }]);
+  assertEquals(result.tackedOn, []);
+  assertEquals(result.pair, { original: "The Godfather", name: "The Borgfather", source: "model" });
+});
+
 Deno.test("pickPair prefers top-tier phonetic swaps over weak swaps", () => {
   const drafts: Draft[] = [
     { original: "Sweet Baby Ray's", name: "Sweet Borgby Rays" },
@@ -350,7 +391,7 @@ Deno.test("buildMessages prefers the theme over the topic", () => {
   assertEquals(request(messages), "Theme from the user: pirates");
 });
 
-Deno.test("buildMessages sends the format examples as an earlier exchange, at most one batch of them", () => {
+Deno.test("buildMessages sends the format examples as an earlier exchange, capped at MAX_FORMAT_EXAMPLES", () => {
   const without = buildMessages(input({ ...BUILT_IN_PROMPT, formatCount: 0 }, "pirates", null), seeded(10));
   assertEquals(without.messages.map(({ role }) => role), ["system", "user"]);
 
@@ -358,7 +399,7 @@ Deno.test("buildMessages sends the format examples as an earlier exchange, at mo
   assertEquals(ten.messages.map(({ role }) => role), ["system", "user", "assistant", "user"]);
   assertEquals(ten.messages[1].content, DEMO_THEME);
   const lines = ten.messages[2].content.split("\n");
-  assertEquals(lines.length, BATCH_SIZE);
+  assertEquals(lines.length, MAX_FORMAT_EXAMPLES);
   assert(lines.every((line) => line.includes(" -> ")));
 });
 
