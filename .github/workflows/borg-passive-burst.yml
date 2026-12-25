@@ -1,0 +1,37 @@
+# Periodic passive burst for the AI Borg Studio Inbox.
+# Runs every 4 hours and can also be triggered manually from the Actions tab. Skips cleanly
+# (0 GPU calls) when the inbox is already at cap, Scheduled burst is toggled off in Studio
+# settings, or any member rolled in the last 90 s / is actively rolling.
+#
+# Required repository secrets (Settings -> Secrets and variables -> Actions):
+#   SUPABASE_URL               e.g. https://<project-ref>.supabase.co
+#   BORG_PASSIVE_CRON_SECRET   matching `npx supabase secrets set BORG_PASSIVE_CRON_SECRET=...`
+name: borg-passive-burst
+
+on:
+  schedule:
+    - cron: '0 */4 * * *'
+  workflow_dispatch:
+
+jobs:
+  top-up:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger passive nightly burst
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          BORG_PASSIVE_CRON_SECRET: ${{ secrets.BORG_PASSIVE_CRON_SECRET }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$BORG_PASSIVE_CRON_SECRET" ]; then
+            echo "Skipping: set SUPABASE_URL and BORG_PASSIVE_CRON_SECRET in repo Actions secrets to enable nightly bursts."
+            exit 0
+          fi
+          response=$(curl -sS -w '\n%{http_code}' --max-time 155 \
+            -X POST "${SUPABASE_URL%/}/functions/v1/borg-ai-passive" \
+            -H "Content-Type: application/json" \
+            -H "X-Passive-Secret: ${BORG_PASSIVE_CRON_SECRET}" \
+            -d '{"force":false}')
+          code=$(echo "$response" | tail -n1)
+          body=$(echo "$response" | sed '$d')
+          echo "HTTP $code: $body"
+          [ "$code" -ge 200 ] && [ "$code" -lt 300 ]

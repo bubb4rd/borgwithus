@@ -11,12 +11,16 @@ import worker
 
 
 class MockOllamaState:
-    def __init__(self, load_delay=0.15):
+    def __init__(self, load_delay=0.15, chat_delay=0.0):
         self.load_delay = load_delay
+        self.chat_delay = chat_delay
         self.loaded = False
         self.load_calls = 0
         self.ps_calls = 0
+        self.chat_calls = 0
         self.last_chat = None
+        self.chat_started = threading.Event()
+        self.release_chat = None
 
 
 def make_ollama_handler(state):
@@ -43,7 +47,13 @@ def make_ollama_handler(state):
                 state.loaded = True
                 self._json(200, {"done": True})
             elif self.path == "/api/chat":
+                state.chat_calls += 1
                 state.last_chat = payload
+                state.chat_started.set()
+                if state.release_chat is not None:
+                    state.release_chat.wait(timeout=3.0)
+                elif state.chat_delay > 0:
+                    time.sleep(state.chat_delay)
                 self._json(200, {"message": {"content": "Ron Burgundy -> Ron Borgundy"}})
             else:
                 self._json(404, {"error": "not found"})
@@ -70,9 +80,11 @@ class WorkerColdStartTests(unittest.TestCase):
         worker.MODEL = "borg-llama"
         worker.warmed.clear()
         worker.last_health[0] = None
+        worker.reset_priority_state()
 
     def tearDown(self):
         worker.warmed.set()
+        worker.reset_priority_state()
         worker.OLLAMA = self.orig_ollama
         worker.MODEL = self.orig_model
         worker.OLLAMA_POLL_INTERVAL = self.orig_poll
@@ -91,7 +103,7 @@ class WorkerColdStartTests(unittest.TestCase):
         try:
             conn.request(method, path, body=body, headers=headers or {})
             resp = conn.getresponse()
-            return resp.status, resp.read()
+            return resp.status, resp.read(), dict(resp.getheaders())
         finally:
             conn.close()
 
@@ -107,7 +119,7 @@ class WorkerColdStartTests(unittest.TestCase):
         time.sleep(0.06)
 
         # /ping must return 204 immediately without hitting /api/ps while warming up.
-        status, _ = self._request(worker_port, "GET", "/ping")
+        status, _, _ = self._request(worker_port, "GET", "/ping")
         self.assertEqual(status, 204)
         self.assertEqual(state.ps_calls, 0)
 
@@ -120,13 +132,13 @@ class WorkerColdStartTests(unittest.TestCase):
         self.assertTrue(worker.warmed.wait(timeout=3.0))
         self.assertEqual(state.load_calls, 1)
 
-        status, body = self._request(worker_port, "GET", "/ping")
+        status, body, _ = self._request(worker_port, "GET", "/ping")
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body), {"status": "ready"})
 
         # Normal POST /api/chat forwarding works.
         chat_body = json.dumps({"model": "borg-llama", "messages": [{"role": "user", "content": "hi"}]}).encode()
-        status, body = self._request(
+        status, body, _ = self._request(
             worker_port, "POST", "/api/chat", body=chat_body, headers={"Content-Type": "application/json"}
         )
         self.assertEqual(status, 200)
@@ -134,7 +146,7 @@ class WorkerColdStartTests(unittest.TestCase):
 
         # Chunked POST /api/chat forwarding also works.
         chunked = f"{len(chat_body):x}\r\n".encode() + chat_body + b"\r\n0\r\n\r\n"
-        status, body = self._request(
+        status, body, _ = self._request(
             worker_port,
             "POST",
             "/api/chat",
@@ -146,12 +158,72 @@ class WorkerColdStartTests(unittest.TestCase):
 
         # If Ollama unloads the model later, /ping drops back to 204 and retriggers warmup.
         state.loaded = False
-        status, _ = self._request(worker_port, "GET", "/ping")
+        status, _, _ = self._request(worker_port, "GET", "/ping")
         self.assertEqual(status, 204)
         self.assertTrue(worker.warmed.wait(timeout=3.0))
         self.assertEqual(state.load_calls, 2)
-        status, _ = self._request(worker_port, "GET", "/ping")
+        status, _, _ = self._request(worker_port, "GET", "/ping")
         self.assertEqual(status, 200)
+
+    def test_low_priority_yields_when_high_priority_or_another_low_is_active(self):
+        state = MockOllamaState(load_delay=0.01)
+        state.loaded = True
+        state.release_chat = threading.Event()
+        ollama = ThreadingHTTPServer(("127.0.0.1", 0), make_ollama_handler(state))
+        ollama_port = ollama.server_address[1]
+        ollama_thread = threading.Thread(target=ollama.serve_forever, daemon=True)
+        ollama_thread.start()
+        self.addCleanup(ollama.shutdown)
+        self.addCleanup(ollama.server_close)
+
+        worker.OLLAMA = f"http://127.0.0.1:{ollama_port}"
+        worker.warmed.set()
+        worker_port = self._start_worker()
+
+        chat_body = json.dumps({"model": "borg-llama", "messages": [{"role": "user", "content": "hi"}]}).encode()
+        high_result = {}
+
+        def run_high():
+            high_result["res"] = self._request(
+                worker_port,
+                "POST",
+                "/api/chat",
+                body=chat_body,
+                headers={"Content-Type": "application/json", "X-Priority": "high"},
+            )
+
+        t = threading.Thread(target=run_high)
+        t.start()
+        self.assertTrue(state.chat_started.wait(timeout=2.0))
+
+        # Low-priority request arriving while a high-priority roll is active yields immediately with 429.
+        status, body, resp_headers = self._request(
+            worker_port,
+            "POST",
+            "/api/chat",
+            body=chat_body,
+            headers={"Content-Type": "application/json", "X-Priority": "low"},
+        )
+        self.assertEqual(status, 429)
+        self.assertEqual(resp_headers.get("X-Yielded"), "1")
+        self.assertTrue(json.loads(body).get("yielded"))
+        self.assertEqual(state.chat_calls, 1)
+
+        # Release the high-priority call; once done, a low-priority call succeeds.
+        state.release_chat.set()
+        t.join(timeout=2.0)
+        self.assertEqual(high_result["res"][0], 200)
+
+        status, body, _ = self._request(
+            worker_port,
+            "POST",
+            "/api/chat",
+            body=chat_body,
+            headers={"Content-Type": "application/json", "X-Priority": "low"},
+        )
+        self.assertEqual(status, 200)
+        self.assertIn(b"Ron Borgundy", body)
+        self.assertEqual(state.chat_calls, 2)
 
 
 if __name__ == "__main__":

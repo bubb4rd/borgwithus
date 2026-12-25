@@ -1,12 +1,14 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import ThumbIcon from "../../components/ThumbIcon";
 import { useBorgs } from "../../context/BorgsContext";
+import { useStudioPlayground } from "../../context/StudioPlaygroundContext";
 import { timeAgo } from "../../lib/timeAgo";
 import { fmt, fmtDateTime, fmtDec, fmtPct, ratio } from "./metrics";
 import { SegmentedBar } from "./charts";
 import { AdminIdle, AdminLoading, AdminPageState } from "./AdminLoading";
 import { Empty, Panel } from "./Panel";
 import * as api from "./studioApi";
+import StudioInbox from "./StudioInbox";
 import { dpoLines, sftLines, TRAINING_TARGET, trainingPairs } from "./trainingData";
 import "./Studio.css";
 
@@ -608,12 +610,12 @@ function BatchColumn({
         </AdminIdle>
       ) : run.status === "queued" ? (
         <AdminIdle inline live label={`Waiting for ${run.queuedBehind}…`}>
-          <p className="dash-note">The model server answers one batch at a time.</p>
+          <p className="dash-note">The model server answers one batch at a time. Safe to switch tabs and come back.</p>
         </AdminIdle>
       ) : run.status === "loading" ? (
         <AdminLoading inline label={`Generating ${api.BATCH_SIZE} names…`}>
           <p className="dash-note">
-            <Elapsed since={run.startedAt} /> · warm runs take a few seconds; cold starts can take up to a minute (cut off at {MODEL_CUTOFF_SECONDS} s)
+            <Elapsed since={run.startedAt} /> · runs in the background — safe to switch tabs or leave and come back (cut off at {MODEL_CUTOFF_SECONDS} s)
           </p>
         </AdminLoading>
       ) : run.status === "error" ? (
@@ -698,21 +700,143 @@ function KeyLegend({ target }) {
   );
 }
 
-function Playground({ isActive = true, prompts, exampleKeys, onRate, onStar, onMakeLive, onOpenPrompts, livePending }) {
-  const { avoid } = useBorgs();
-  const [mode, setMode] = useState("single");
-  const [theme, setTheme] = useState("");
-  const [picks, setPicks] = useState([null, null]);
-  const [runs, setRuns] = useState([null, null]);
-  // Keyboard target: the highlighted result in each column, and the column the keys act on.
-  const [cursors, setCursors] = useState([0, 0]);
-  const [activeCol, setActiveCol] = useState(0);
-  const [cookNext, setCookNext] = useState(false);
-  // The one background batch, if any: { id, promptId, theme, startedAt, promise, status, result,
-  // error, dropped }. A dropped batch still cooking keeps the slot until it lands, so a second
-  // background request never runs beside it.
-  const [next, setNext] = useState(null);
-  const seq = useRef(0);
+function hydrateRunRatings(run, savedRatings) {
+  if (!run || !run.pairs?.length || !savedRatings?.length) return run;
+  let changed = false;
+  const merged = { ...run.ratings };
+  const startedFloor = (run.startedAt ?? 0) - 5000;
+  for (const pair of run.pairs) {
+    if (merged[pair.key]) continue;
+    const match = savedRatings.find(
+      (r) =>
+        r.prompt_id === run.promptId &&
+        r.original === pair.original &&
+        r.name === pair.name &&
+        Date.parse(r.created_at) >= startedFloor
+    );
+    if (match) {
+      merged[pair.key] = match;
+      changed = true;
+    }
+  }
+  return changed ? { ...run, ratings: merged } : run;
+}
+
+function RecentRunsBar({ groups, activeGroupId, prompts, onSelect }) {
+  if (!groups.length) return null;
+  const byId = new Map(prompts.map((p) => [p.id, p]));
+
+  return (
+    <div className="studio-history" aria-label="Recent Studio batches">
+      <span className="studio-history-title">Recent batches</span>
+      <div className="studio-history-list">
+        {groups.map((group) => {
+          const active = group.batchGroup === activeGroupId;
+          const isPending = group.runs.some((r) => r && (r.status === "loading" || r.status === "queued"));
+          const hasError = !isPending && group.runs.some((r) => r?.status === "error");
+          const p0 = group.runs[0] ? byId.get(group.runs[0].promptId) : null;
+          const p1 = group.runs[1] ? byId.get(group.runs[1].promptId) : null;
+          const ver =
+            group.mode === "compare" && p0 && p1
+              ? `v${p0.version} vs v${p1.version}`
+              : p0
+                ? `v${p0.version}`
+                : "Batch";
+          const topicText = group.theme || group.topic || "random";
+          const iso = new Date(group.startedAt).toISOString();
+
+          return (
+            <button
+              key={group.batchGroup}
+              type="button"
+              className={`studio-history-chip${active ? " is-active" : ""}${isPending ? " is-pending" : ""}${hasError ? " is-error" : ""}`}
+              aria-pressed={active}
+              title={`${ver} · ${topicText} · ${fmtDateTime(iso)}`}
+              onClick={() => onSelect(group)}
+            >
+              {isPending && <span className="studio-history-dot is-pending" aria-hidden="true" />}
+              {hasError && <span className="studio-history-dot is-error" aria-hidden="true" />}
+              <span className="studio-history-ver">{ver}</span>
+              <span className="studio-history-topic">{topicText}</span>
+              <span className="studio-history-time">{isPending ? "cooking…" : timeAgo(iso)}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function Playground({
+  isActive = true,
+  prompts,
+  savedRatings,
+  exampleKeys,
+  onRate,
+  onStar,
+  onMakeLive,
+  onOpenPrompts,
+  livePending,
+  inbox,
+  inboxLoading,
+  inboxError,
+  onRefreshInbox,
+  onDecideInbox,
+  onUndoInbox,
+  onSavePassiveConfig,
+  onClearInbox,
+  onTriggerPassiveBurst,
+}) {
+  const playground = useStudioPlayground();
+  const {
+    mode,
+    modeTouched,
+    setMode,
+    theme,
+    setTheme,
+    picks,
+    setPick,
+    runs: rawRuns,
+    cursors,
+    activeCol,
+    setActiveCol,
+    selectRow,
+    cookNext,
+    setCookNext,
+    next,
+    recentGroups,
+    activeGroupId,
+    hasActiveRun,
+    generate: startGenerate,
+    selectGroup,
+    recordRunRating,
+  } = playground;
+
+  const inboxAvailable = inbox !== null;
+  const pendingInboxCount = inbox?.pendingCount ?? 0;
+
+  // Auto-open to the Discovery Inbox when passive candidates are waiting and the admin hasn't
+  // explicitly picked a manual mode or started a Playground batch.
+  const autoSwitchedRef = useRef(false);
+  useEffect(() => {
+    if (autoSwitchedRef.current || modeTouched || hasActiveRun) return;
+    if (pendingInboxCount > 0) {
+      autoSwitchedRef.current = true;
+      setMode("inbox", { auto: true });
+    }
+  }, [pendingInboxCount, modeTouched, hasActiveRun, setMode]);
+
+  useEffect(() => {
+    if (!inboxAvailable && mode === "inbox") {
+      setMode("single", { auto: true });
+    }
+  }, [inboxAvailable, mode, setMode]);
+
+  const runs = useMemo(
+    () => rawRuns.map((run) => hydrateRunRatings(run, savedRatings)),
+    [rawRuns, savedRatings]
+  );
+
   const rows = useRef(new Map());
   const latest = useRef(null);
   latest.current = { runs, cursors };
@@ -722,88 +846,13 @@ function Playground({ isActive = true, prompts, exampleKeys, onRate, onStar, onM
   const defaults = [live?.id ?? null, challenger?.id ?? null];
   const pickFor = (i) => (prompts.some((p) => p.id === picks[i]) ? picks[i] : defaults[i]);
   const columns = mode === "compare" ? [0, 1] : [0];
-  const busy = columns.some((i) => runs[i]?.status === "loading" || runs[i]?.status === "queued");
+  const busy = hasActiveRun;
   const target = mode === "compare" ? activeCol : 0;
   const nextMatches = next && !next.dropped && next.promptId === pickFor(0) && next.theme === theme.trim();
 
-  const setRun = (i, id, update) =>
-    setRuns((current) => current.map((run, k) => (k === i && run?.seq === id ? { ...run, ...update } : run)));
-
-  const dropNext = () => setNext((job) => (job?.status === "loading" ? { ...job, dropped: true } : null));
-
-  // With "Keep the next batch cooking" on, a batch that lands starts the next one with the same
-  // version and theme in the background (one version only: compare already runs two in a row).
-  const shown = runs[0];
-  useEffect(() => {
-    if (!cookNext || mode !== "single" || next || shown?.status !== "ready") return;
-    const id = ++seq.current;
-    const settle = (update) => setNext((job) => (job?.id !== id ? job : job.dropped ? null : { ...job, ...update }));
-    const promise = api.generateBatch({ promptId: shown.promptId, theme: shown.theme, topic: null, avoid });
-    promise.then(
-      (result) => settle({ status: "ready", result }),
-      (failure) => settle({ status: "error", error: failure.message })
-    );
-    setNext({ id, promptId: shown.promptId, theme: shown.theme, startedAt: Date.now(), promise, status: "loading" });
-  }, [cookNext, mode, next, shown, avoid]);
-
-  // One batch at a time: the model server is slow and serial, so two at once would only make both
-  // time out. With a blank theme, B reuses A's random topic so the two versions face the same task.
-  // A background batch for the same version and theme is shown as soon as it is ready (or picked up
-  // while it cooks); one for another version or theme is waited out, then thrown away.
-  const generate = async () => {
+  const generate = () => {
     if (busy || !prompts.length) return;
-    const used = theme.trim();
-    const job = next;
-    const reuse = mode === "single" && Boolean(nextMatches) && job.status !== "error";
-    const ids = columns.map(() => ++seq.current);
-    setRuns((current) =>
-      current.map((run, k) => {
-        const c = columns.indexOf(k);
-        if (c === -1) return run;
-        return {
-          seq: ids[c],
-          status: "queued",
-          queuedBehind: c === 0 ? "the background batch" : "A",
-          startedAt: Date.now(),
-          theme: used,
-          topic: null,
-          promptId: pickFor(k),
-          pairs: [],
-          dropped: [],
-          lost: [],
-          ratings: {},
-          error: null,
-        };
-      })
-    );
-    setCursors((current) => current.map((n, k) => (columns.includes(k) ? 0 : n)));
-    if (reuse) setNext(null);
-    else dropNext();
-    if (!reuse && job?.status === "loading") await job.promise.catch(() => {});
-    let topic = null;
-    for (const [c, i] of columns.entries()) {
-      const id = ids[c];
-      const adopted = reuse && c === 0 ? job : null;
-      if (!adopted?.result) setRun(i, id, { status: "loading", startedAt: adopted?.startedAt ?? Date.now() });
-      try {
-        const result = adopted
-          ? adopted.result ?? (await adopted.promise)
-          : await api.generateBatch({ promptId: pickFor(i), theme: used, topic, avoid });
-        topic = topic ?? result.topic;
-        setRun(i, id, {
-          status: "ready",
-          ...result,
-          pairs: result.pairs.map((pair, n) => ({ ...pair, key: `${id}-${n}` })),
-        });
-      } catch (failure) {
-        setRun(i, id, { status: "error", error: failure.message, prompt: failure.prompt, topic: failure.topic });
-      }
-    }
-  };
-
-  const selectRow = (i, n) => {
-    setActiveCol(i);
-    setCursors((current) => (current[i] === n ? current : current.map((m, k) => (k === i ? n : m))));
+    startGenerate({ promptIds: [pickFor(0), pickFor(1)] });
   };
 
   const focusRow = (i, n) => {
@@ -844,16 +893,14 @@ function Playground({ isActive = true, prompts, exampleKeys, onRate, onStar, onM
       },
       prior
     );
-    setRuns((current) =>
-      current.map((r, k) => (k === i && r?.seq === run.seq ? { ...r, ratings: { ...r.ratings, [pair.key]: rating } } : r))
-    );
+    recordRunRating(i, run.seq, run.id, pair.key, rating);
     if (input.verdict === "good") advancePast(i, run.seq, pair.key);
   };
 
   // Shortcuts work anywhere on the page except while typing, and never with a modifier held.
   const onKey = useRef(null);
   onKey.current = (event) => {
-    if (!isActive) return;
+    if (!isActive || mode === "inbox") return;
     const el = event.target;
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)) return;
@@ -935,119 +982,149 @@ function Playground({ isActive = true, prompts, exampleKeys, onRate, onStar, onM
         : "The next batch is for another version or theme: Generate makes a fresh one.";
   }
 
+  const modeOptions = [
+    ...(inboxAvailable
+      ? [
+          {
+            key: "inbox",
+            label: pendingInboxCount > 0 ? `Inbox (${fmt(pendingInboxCount)})` : "Inbox",
+          },
+        ]
+      : []),
+    { key: "single", label: "One version" },
+    { key: "compare", label: "Compare two", disabled: prompts.length < 2 },
+  ];
+
   return (
     <Panel
       className="dash-span-full"
-      title="Playground"
+      title={mode === "inbox" ? "Discovery inbox" : "Playground"}
       aside={
         <Seg
           label="Playground mode"
           value={mode}
-          onChange={(key) => {
-            setMode(key);
-            if (key !== "single") dropNext();
-          }}
-          options={[
-            { key: "single", label: "One version" },
-            { key: "compare", label: "Compare two", disabled: prompts.length < 2 },
-          ]}
+          onChange={setMode}
+          options={modeOptions}
         />
       }
     >
-      <form
-        className="studio-generate"
-        onSubmit={(event) => {
-          event.preventDefault();
-          generate();
-        }}
-      >
-        <label className="studio-field">
-          <input
-            className="studio-input"
-            type="text"
-            value={theme}
-            maxLength={api.MAX_THEME_LENGTH}
-            placeholder="NBA, 2000s rap, horror movies…"
-            onChange={(event) => setTheme(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") event.currentTarget.blur();
-            }}
-          />
-        </label>
-        <button
-          type="submit"
-          className="btn btn-acid btn-sm studio-generate-btn"
-          aria-keyshortcuts="G"
-          disabled={busy || !prompts.length}
-        >
-          {busy ? "Generating…" : mode === "compare" ? "Generate A, then B" : `Generate ${api.BATCH_SIZE}`}
-        </button>
-      </form>
-
-      <div className="studio-cook">
-        <button
-          id="studio-cook"
-          type="button"
-          role="switch"
-          className="studio-switch"
-          aria-checked={cookNext}
-          aria-describedby="studio-cook-hint"
-          onClick={() => {
-            setCookNext(!cookNext);
-            if (cookNext) dropNext();
-          }}
+      {mode === "inbox" && inboxAvailable ? (
+        <StudioInbox
+          isActive={isActive && mode === "inbox"}
+          inbox={inbox}
+          loading={inboxLoading}
+          error={inboxError}
+          exampleKeys={exampleKeys}
+          onRefresh={onRefreshInbox}
+          onDecide={onDecideInbox}
+          onUndo={onUndoInbox}
+          onSaveConfig={onSavePassiveConfig}
+          onClearInbox={onClearInbox}
+          onTriggerBurst={onTriggerPassiveBurst}
+          onSwitchToPlayground={() => setMode("single")}
         />
-        <div className="studio-cook-text">
-          <label htmlFor="studio-cook" className="studio-cook-label">
-            Keep the next batch cooking
-          </label>
-          <p id="studio-cook-hint" className="dash-note">
-            One version only. As soon as a batch lands, the next one with the same version and theme starts in the
-            background, so Generate shows it instantly; unrated names of the batch it replaces are dropped. The model
-            server is shared with members' live rolls and answers one request at a time, so while it cooks, members
-            wait.
-          </p>
-          {cookNote && (
-            <p className="dash-note studio-cook-status" role="status">
-              {cookNote}
-            </p>
-          )}
-        </div>
-      </div>
-
-      <KeyLegend target={mode === "compare" ? (target === 0 ? "A" : "B") : null} />
-
-      {prompts.length === 0 ? (
-        <Empty>
-          No prompt versions yet. Create the first one in{" "}
-          <button type="button" className="studio-link" onClick={onOpenPrompts}>
-            Prompt versions
-          </button>
-          .
-        </Empty>
       ) : (
-        <div className={`studio-cols${mode === "compare" ? " is-compare" : ""}`}>
-          {columns.map((i) => (
-            <BatchColumn
-              key={i}
-              tag={mode === "compare" ? (i === 0 ? "A" : "B") : "Version"}
-              run={runs[i]}
-              prompts={prompts}
-              promptId={pickFor(i)}
-              onPick={(id) => setPicks((current) => current.map((p, k) => (k === i ? id : p)))}
-              exampleKeys={exampleKeys}
-              onRate={(run, pair, input) => rate(i, run, pair, input)}
-              onStar={onStar}
-              onMakeLive={onMakeLive}
-              livePending={livePending}
-              active={mode === "compare" && target === i}
-              cursor={target === i ? cursors[i] : null}
-              onActivate={() => setActiveCol(i)}
-              onSelectRow={(n) => selectRow(i, n)}
-              registerRow={registerRow}
+        <>
+          <form
+            className="studio-generate"
+            onSubmit={(event) => {
+              event.preventDefault();
+              generate();
+            }}
+          >
+            <label className="studio-field">
+              <input
+                className="studio-input"
+                type="text"
+                value={theme}
+                maxLength={api.MAX_THEME_LENGTH}
+                placeholder="NBA, 2000s rap, horror movies…"
+                onChange={(event) => setTheme(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") event.currentTarget.blur();
+                }}
+              />
+            </label>
+            <button
+              type="submit"
+              className="btn btn-acid btn-sm studio-generate-btn"
+              aria-keyshortcuts="G"
+              disabled={busy || !prompts.length}
+            >
+              {busy ? "Generating…" : mode === "compare" ? "Generate A, then B" : `Generate ${api.BATCH_SIZE}`}
+            </button>
+          </form>
+
+          <div className="studio-cook">
+            <button
+              id="studio-cook"
+              type="button"
+              role="switch"
+              className="studio-switch"
+              aria-checked={cookNext}
+              aria-describedby="studio-cook-hint"
+              onClick={() => setCookNext(!cookNext)}
             />
-          ))}
-        </div>
+            <div className="studio-cook-text">
+              <label htmlFor="studio-cook" className="studio-cook-label">
+                Keep the next batch cooking
+              </label>
+              <p id="studio-cook-hint" className="dash-note">
+                One version only. As soon as a batch lands, the next one with the same version and theme starts in the
+                background, so Generate shows it instantly; unrated names of the batch it replaces are dropped. The model
+                server is shared with members' live rolls and answers one request at a time, so while it cooks, members
+                wait.
+              </p>
+              {cookNote && (
+                <p className="dash-note studio-cook-status" role="status">
+                  {cookNote}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <RecentRunsBar
+            groups={recentGroups}
+            activeGroupId={activeGroupId}
+            prompts={prompts}
+            onSelect={selectGroup}
+          />
+
+          <KeyLegend target={mode === "compare" ? (target === 0 ? "A" : "B") : null} />
+
+          {prompts.length === 0 ? (
+            <Empty>
+              No prompt versions yet. Create the first one in{" "}
+              <button type="button" className="studio-link" onClick={onOpenPrompts}>
+                Prompt versions
+              </button>
+              .
+            </Empty>
+          ) : (
+            <div className={`studio-cols${mode === "compare" ? " is-compare" : ""}`}>
+              {columns.map((i) => (
+                <BatchColumn
+                  key={i}
+                  tag={mode === "compare" ? (i === 0 ? "A" : "B") : "Version"}
+                  run={runs[i]}
+                  prompts={prompts}
+                  promptId={pickFor(i)}
+                  onPick={(id) => setPick(i, id)}
+                  exampleKeys={exampleKeys}
+                  onRate={(run, pair, input) => rate(i, run, pair, input)}
+                  onStar={onStar}
+                  onMakeLive={onMakeLive}
+                  livePending={livePending}
+                  active={mode === "compare" && target === i}
+                  cursor={target === i ? cursors[i] : null}
+                  onActivate={() => setActiveCol(i)}
+                  onSelectRow={(n) => selectRow(i, n)}
+                  registerRow={registerRow}
+                />
+              ))}
+            </div>
+          )}
+        </>
       )}
     </Panel>
   );
@@ -1392,7 +1469,7 @@ function AddExample({ onAdd }) {
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
-  const ready = original.trim() && api.FUSED_BORG.test(name);
+  const ready = original.trim() && api.isUsableExampleName(name);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -2099,15 +2176,21 @@ function TrainingData({ prompt }) {
 export default function Studio() {
   const borgs = useBorgs();
   const reloadBorgs = borgs.reload;
+  const playground = useStudioPlayground();
+  const refreshPlaygroundRuns = playground?.refreshRuns;
   const board = useMemo(() => api.boardPool(borgs.rows), [borgs.rows]);
   const [state, setState] = useState({ status: "loading", data: null, error: null });
+  const [inboxState, setInboxState] = useState({ loading: false, data: undefined, error: null });
   const [notice, setNotice] = useState(null);
   const [draft, setDraft] = useState(null);
-  const [subtab, setSubtab] = useState("playground");
+  const [localSubtab, setLocalSubtab] = useState("playground");
+  const subtab = playground ? playground.subtab : localSubtab;
+  const setSubtab = playground ? playground.setSubtab : setLocalSubtab;
   const [confirmLive, setConfirmLive] = useState(null);
   const [livePending, setLivePending] = useState(false);
   const liveDialogRef = useRef(null);
   const latest = useRef(0);
+  const latestInbox = useRef(0);
   const editorRef = useRef(null);
 
   useEffect(() => {
@@ -2117,8 +2200,23 @@ export default function Studio() {
     else if (!confirmLive && dialog.open) dialog.close();
   }, [confirmLive]);
 
+  const loadInbox = useCallback(async () => {
+    const id = ++latestInbox.current;
+    setInboxState((cur) => ({ ...cur, loading: true, error: null }));
+    try {
+      const nextInbox = await api.fetchInbox(60);
+      if (id !== latestInbox.current) return;
+      setInboxState({ loading: false, data: nextInbox, error: null });
+    } catch (failure) {
+      if (id !== latestInbox.current) return;
+      setInboxState((cur) => ({ ...cur, loading: false, error: failure.message }));
+    }
+  }, []);
+
   const load = useCallback(async () => {
     reloadBorgs();
+    refreshPlaygroundRuns?.();
+    loadInbox();
     const id = ++latest.current;
     setState((current) => ({ ...current, status: "loading" }));
     let next;
@@ -2132,12 +2230,13 @@ export default function Studio() {
     setState((current) =>
       error ? { ...current, status: "error", error: error.message } : { status: "ready", data: next, error: null }
     );
-  }, [reloadBorgs]);
+  }, [reloadBorgs, refreshPlaygroundRuns, loadInbox]);
 
   useEffect(() => {
     load();
     return () => {
       latest.current += 1;
+      latestInbox.current += 1;
     };
   }, [load]);
 
@@ -2146,7 +2245,7 @@ export default function Studio() {
       setSubtab("prompts");
       editorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-  }, [draft]);
+  }, [draft, setSubtab]);
 
   const patch = (update) => setState((current) => (current.data ? { ...current, data: update(current.data) } : current));
 
@@ -2178,6 +2277,9 @@ export default function Studio() {
 
   const rate = async (input, prior) => {
     const rating = await api.rateName(input);
+    // Studio ratings insert/remove rows on public.borgs via trigger; refresh BorgsContext so
+    // subsequent Playground batches avoid newly approved names in the same session.
+    reloadBorgs();
     patch((d) => ({
       ...d,
       ratings: prior ? d.ratings.map((r) => (r.id === rating.id ? rating : r)) : [rating, ...d.ratings],
@@ -2202,6 +2304,104 @@ export default function Studio() {
   const star = async (pair) => {
     const example = await api.addExample(pair);
     patch((d) => ({ ...d, examples: [example, ...d.examples.filter((e) => e.id !== example.id)] }));
+  };
+
+  const applyPromptRatingDelta = (promptsList, rating, step) =>
+    promptsList.map((p) => {
+      if (p.id !== rating.prompt_id) return p;
+      const counts = { ...NO_RATINGS, ...p.ratings };
+      counts[rating.verdict] = Math.max(0, (counts[rating.verdict] ?? 0) + step);
+      if (rating.source === "model") {
+        counts.model_rated = Math.max(0, (counts.model_rated ?? 0) + step);
+        if (rating.verdict === "good") {
+          counts.model_good = Math.max(0, (counts.model_good ?? 0) + step);
+        }
+      }
+      return { ...p, ratings: counts };
+    });
+
+  const decideInbox = async (item, input) => {
+    const res = await api.decideInboxCandidate({ id: item.id, ...input });
+    setInboxState((cur) => {
+      if (!cur.data) return cur;
+      const nextItems = cur.data.items.filter((row) => row.id !== item.id);
+      return {
+        ...cur,
+        data: {
+          ...cur.data,
+          items: nextItems,
+          pendingCount: Math.max(0, (cur.data.pendingCount ?? nextItems.length + 1) - 1),
+        },
+      };
+    });
+    if (res?.rating) {
+      reloadBorgs();
+      patch((d) => ({
+        ...d,
+        ratings: [res.rating, ...d.ratings],
+        prompts: applyPromptRatingDelta(d.prompts, res.rating, 1),
+        ...(res.example
+          ? { examples: [res.example, ...d.examples.filter((e) => e.id !== res.example.id)] }
+          : {}),
+      }));
+    } else if (res?.example) {
+      patch((d) => ({
+        ...d,
+        examples: [res.example, ...d.examples.filter((e) => e.id !== res.example.id)],
+      }));
+    }
+    return res;
+  };
+
+  const undoInbox = async (id) => {
+    const res = await api.undoInboxCandidate(id);
+    if (res?.item) {
+      setInboxState((cur) => {
+        if (!cur.data) return cur;
+        const without = cur.data.items.filter((row) => row.id !== res.item.id);
+        return {
+          ...cur,
+          data: {
+            ...cur.data,
+            items: [res.item, ...without],
+            pendingCount: (cur.data.pendingCount ?? without.length) + 1,
+          },
+        };
+      });
+    }
+    if (res?.deleted_rating_id != null) {
+      reloadBorgs();
+      patch((d) => {
+        const removed = d.ratings.find((r) => r.id === res.deleted_rating_id);
+        return {
+          ...d,
+          ratings: d.ratings.filter((r) => r.id !== res.deleted_rating_id),
+          prompts: removed ? applyPromptRatingDelta(d.prompts, removed, -1) : d.prompts,
+        };
+      });
+    }
+    return res;
+  };
+
+  const savePassiveConfig = async (cfg) => {
+    const updated = await api.updatePassiveConfig(cfg);
+    setInboxState((cur) =>
+      cur.data ? { ...cur, data: { ...cur.data, config: updated } } : cur
+    );
+    return updated;
+  };
+
+  const clearInbox = async () => {
+    await api.clearInbox();
+    setInboxState((cur) =>
+      cur.data ? { ...cur, data: { ...cur.data, items: [], pendingCount: 0 } } : cur
+    );
+  };
+
+  const triggerPassiveBurst = async (opts = {}) => {
+    const res = await api.triggerPassiveBurst(opts);
+    await loadInbox();
+    return res;
   };
 
   const toggleExample = async (example) => {
@@ -2297,12 +2497,22 @@ export default function Studio() {
             <Playground
               isActive={subtab === "playground"}
               prompts={prompts}
+              savedRatings={data.ratings}
               exampleKeys={exampleKeys}
               onRate={rate}
               onStar={star}
               onMakeLive={makeLive}
               onOpenPrompts={() => setSubtab("prompts")}
               livePending={livePending}
+              inbox={inboxState.data}
+              inboxLoading={inboxState.loading}
+              inboxError={inboxState.error}
+              onRefreshInbox={loadInbox}
+              onDecideInbox={decideInbox}
+              onUndoInbox={undoInbox}
+              onSavePassiveConfig={savePassiveConfig}
+              onClearInbox={clearInbox}
+              onTriggerPassiveBurst={triggerPassiveBurst}
             />
           </div>
 

@@ -3,9 +3,11 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import './App.css';
 import ErrorBoundary from './components/ErrorBoundary';
 import { AuthProvider } from './context/AuthContext';
+import { BorgAiProvider } from './context/BorgAiContext';
 import { BorgsProvider } from './context/BorgsContext';
 import { DislikesProvider } from './context/DislikesContext';
 import { LikesProvider } from './context/LikesContext';
+import { StudioPlaygroundProvider } from './context/StudioPlaygroundContext';
 import HomePage from './pages/HomePage';
 import AdminPage from './pages/admin/AdminPage';
 import BorgAiPage from './pages/BorgAiPage';
@@ -52,20 +54,24 @@ function App() {
           <BorgsProvider>
             <DislikesProvider>
               <LikesProvider>
-                <div className="App">
-                  <Routes>
-                    <Route path="/" element={<HomePage />} />
-                    <Route path="/borgai" element={<BorgAiPage />} />
-                    <Route path="/borg-ai" element={<Navigate to="/borgai" replace />} />
-                    <Route path="/login" element={<LoginPage />} />
-                    <Route path="/register" element={<RegisterPage />} />
-                    <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-                    <Route path="/reset-password" element={<ResetPasswordPage />} />
-                    <Route path="/review" element={<ReviewPage />} />
-                    <Route path="/admin" element={<AdminPage />} />
-                    <Route path="*" element={<NotFoundPage />} />
-                  </Routes>
-                </div>
+                <BorgAiProvider>
+                  <StudioPlaygroundProvider>
+                    <div className="App">
+                      <Routes>
+                        <Route path="/" element={<HomePage />} />
+                        <Route path="/borgai" element={<BorgAiPage />} />
+                        <Route path="/borg-ai" element={<Navigate to="/borgai" replace />} />
+                        <Route path="/login" element={<LoginPage />} />
+                        <Route path="/register" element={<RegisterPage />} />
+                        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                        <Route path="/reset-password" element={<ResetPasswordPage />} />
+                        <Route path="/review" element={<ReviewPage />} />
+                        <Route path="/admin" element={<AdminPage />} />
+                        <Route path="*" element={<NotFoundPage />} />
+                      </Routes>
+                    </div>
+                  </StudioPlaygroundProvider>
+                </BorgAiProvider>
               </LikesProvider>
             </DislikesProvider>
           </BorgsProvider>

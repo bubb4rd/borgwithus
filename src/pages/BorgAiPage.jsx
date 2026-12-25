@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import mysteryJugSky from "../assets/brand/borg-ai-mystery-jug.jpg";
 import BackToTop from "../components/BackToTop";
@@ -8,7 +8,7 @@ import TroubleMark from "../components/TroubleMark";
 import { useAuth } from "../context/AuthContext";
 import { logGeneratorEvent } from "../lib/generatorExperiment";
 import { dailyResetTime } from "../lib/resetTime";
-import { supabase } from "../lib/supabase";
+import useBorgAi from "../lib/useBorgAi";
 import useReveal from "../lib/useReveal";
 import "./BorgAiPage.css";
 
@@ -290,10 +290,15 @@ function DailyRollPass({ resetAt, credits }) {
   );
 }
 
-function BorgAiHero({ resetAt, credits }) {
+function BorgAiHero({ resetAt, credits, loading, rollReady }) {
   const { online, ready, user } = useAuth();
   const signedIn = Boolean(online && ready && user);
   const signedOut = Boolean(online && ready && !user);
+  const ctaLabel = loading
+    ? "View roll in progress"
+    : rollReady
+      ? "View your new roll"
+      : "Try BORG AI";
 
   return (
     <section className="hero-shell" aria-labelledby="borg-ai-hero-title">
@@ -322,7 +327,7 @@ function BorgAiHero({ resetAt, credits }) {
               {signedIn && (
                 <>
                   <Link to="/#ai" className="btn btn-white">
-                    Try BORG AI
+                    {ctaLabel}
                   </Link>
                   <a href="#model" className="btn btn-glass">
                     Under the hood
@@ -557,31 +562,21 @@ function BetaSection({ resetAt, credits }) {
 
 export default function BorgAiPage() {
   const { user } = useAuth();
-  const userId = user?.id ?? null;
-  const [credits, setCredits] = useState(null);
+  const ai = useBorgAi(user?.id ?? null);
   const resetAt = dailyResetTime();
-
-  useEffect(() => {
-    setCredits(null);
-    if (!supabase || !userId) return undefined;
-    let active = true;
-    supabase
-      .rpc("get_ai_credits")
-      .then(({ data: next }) => {
-        if (active && next) setCredits(next);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [userId]);
+  const rollReady = Boolean(!ai.loading && ai.unseenFinish?.outcome === "named");
 
   return (
     <div className="borg-ai-page">
       <main>
-        <BorgAiHero resetAt={resetAt} credits={credits} />
+        <BorgAiHero
+          resetAt={resetAt}
+          credits={ai.credits}
+          loading={ai.loading}
+          rollReady={rollReady}
+        />
         <UnderTheHoodSection />
-        <BetaSection resetAt={resetAt} credits={credits} />
+        <BetaSection resetAt={resetAt} credits={ai.credits} />
       </main>
       <Footer />
       <BackToTop />

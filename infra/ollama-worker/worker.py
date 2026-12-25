@@ -25,6 +25,41 @@ loading = threading.Lock()
 warmed = threading.Event()
 last_health = [None]
 
+# Priority guard so low-priority passive Studio generation never queues in front of member rolls
+# (OLLAMA_NUM_PARALLEL=1). Requests omitting X-Priority default to "high".
+priority_lock = threading.Lock()
+active_high = 0
+active_low = 0
+
+
+def reset_priority_state():
+    global active_high, active_low
+    with priority_lock:
+        active_high = 0
+        active_low = 0
+
+
+def acquire_priority_slot(priority):
+    """Returns True if this request may proceed to Ollama, False if a low-priority job must yield."""
+    global active_high, active_low
+    with priority_lock:
+        if priority == "low":
+            if active_high > 0 or active_low > 0:
+                return False
+            active_low += 1
+            return True
+        active_high += 1
+        return True
+
+
+def release_priority_slot(priority):
+    global active_high, active_low
+    with priority_lock:
+        if priority == "low":
+            active_low = max(0, active_low - 1)
+        else:
+            active_high = max(0, active_high - 1)
+
 
 def log(message):
     print(f"worker.py: {message}", flush=True)
@@ -135,25 +170,42 @@ class Handler(BaseHTTPRequestHandler):
     def forward(self):
         started = time.time()
         body = read_request_body(self.headers, self.rfile)
+        raw_priority = (self.headers.get("X-Priority") or "high").strip().lower()
+        priority = "low" if raw_priority == "low" else "high"
+        if not acquire_priority_slot(priority):
+            log(f"{self.command} {self.path} [low] -> 429 yielded (worker busy)")
+            self.reply(
+                429,
+                b'{"error":"Worker busy with higher-priority traffic.","yielded":true}',
+                extra_headers={"X-Yielded": "1"},
+            )
+            return
+
         headers = {"Content-Type": self.headers.get("Content-Type", "application/json")}
         request = urllib.request.Request(OLLAMA + self.path, body, headers, method=self.command)
         try:
-            with urllib.request.urlopen(request, timeout=600) as reply:
-                status = reply.status
-                self.reply(status, reply.read(), reply.headers.get("Content-Type"))
-        except urllib.error.HTTPError as error:
-            status = error.code
-            self.reply(status, error.read(), error.headers.get("Content-Type"))
-        except OSError as error:
-            status = 502
-            self.reply(status, json.dumps({"error": f"Ollama unreachable: {error}"}).encode())
-        log(f"{self.command} {self.path} -> {status} in {time.time() - started:.2f} s")
+            try:
+                with urllib.request.urlopen(request, timeout=600) as reply:
+                    status = reply.status
+                    self.reply(status, reply.read(), reply.headers.get("Content-Type"))
+            except urllib.error.HTTPError as error:
+                status = error.code
+                self.reply(status, error.read(), error.headers.get("Content-Type"))
+            except OSError as error:
+                status = 502
+                self.reply(status, json.dumps({"error": f"Ollama unreachable: {error}"}).encode())
+        finally:
+            release_priority_slot(priority)
+        log(f"{self.command} {self.path} [{priority}] -> {status} in {time.time() - started:.2f} s")
 
-    def reply(self, status, data, content_type=None):
+    def reply(self, status, data, content_type=None, extra_headers=None):
         self.send_response(status)
         if status != 204:
             self.send_header("Content-Type", content_type or "application/json")
             self.send_header("Content-Length", str(len(data)))
+        if extra_headers:
+            for key, value in extra_headers.items():
+                self.send_header(key, value)
         self.end_headers()
         if status != 204:
             self.wfile.write(data)

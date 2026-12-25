@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { useStudioPlayground } from "../context/StudioPlaygroundContext";
 import BackToTop from "./BackToTop";
 import TroubleMark from "./TroubleMark";
 
@@ -20,6 +21,8 @@ export default function AdminShell({
   onSelectTab,
   children,
 }) {
+  const studioPlayground = useStudioPlayground();
+  const studioRunning = Boolean(studioPlayground?.hasActiveRun);
   const [menuOpen, setMenuOpen] = useState(false);
   const drawerRef = useRef(null);
   const menuBtnRef = useRef(null);
@@ -55,6 +58,12 @@ export default function AdminShell({
       const badge =
         item.key === "review" && pendingCount > 0 ? (
           <span className="admin-nav-badge">{pendingCount}</span>
+        ) : item.key === "studio" && studioRunning ? (
+          <span
+            className="admin-nav-live-dot"
+            title="Studio batch generating"
+            aria-label="generating"
+          />
         ) : null;
 
       if (onSelectTab && item.key !== "review") {
@@ -143,7 +152,7 @@ export default function AdminShell({
                     </>
                   )}
                 </svg>
-                {pendingCount > 0 && !menuOpen && (
+                {(pendingCount > 0 || studioRunning) && !menuOpen && (
                   <span className="admin-menu-dot" aria-hidden="true" />
                 )}
               </button>

@@ -3,8 +3,9 @@
 
 // Every line of the prompt costs model read time and is one more thing for a 7B model to echo
 // back, so a request carries only the system prompt, a short format demo and the theme.
-export const BATCH_SIZE = 5;
-const FORMAT_EXAMPLES = 3;
+export const BATCH_SIZE = 8;
+export const MAX_FORMAT_EXAMPLES = 5;
+const FORMAT_EXAMPLES = 5;
 const MAX_USED_IN_PROMPT = 8;
 // Supabase cuts off an unanswered edge function at 150 s, and Runpod's load balancer holds a
 // cold-start request for up to 120 s while a worker boots from zero. Keeping the total model
@@ -86,17 +87,16 @@ export const TOPICS = [
   "viral memes and slang",
 ];
 
-export const SYSTEM_PROMPT = `You write funny BORG names (written on a college party gallon jug). A BORG name takes an iconic person, phrase, meme, song, movie, brand, or historical/legal term and swaps ONE sound that already sounds like "borg" so it reads effortlessly out loud.
-- Only pick originals that naturally contain a borg-like sound (bor, bur, bar, ber, burg, berg, por, mor, org, bro, bob, boi) or a short word like board, born, ford, george, bourne, bond, ball, boy. Never tack borg onto an unrelated word ("Taylor Swift -> Taylorborg" is wrong).
-- Left of the arrow: the real original, never containing borg. Right: the same words with that one sound swapped cleanly, no awkward consonant mashups and no made-up originals.
-- Aim for sharp, instantly recognisable party-jug humor: hip-hop, sports, memes, quotes, movies, fast food, history, court cases, dark/chaotic irony—not dry trivia.
-- Every line a different original. Skip originals and names you were told are used.
-Reply with {count} lines in the form: Original -> BORG name
-Nothing else: no numbering, no quotes, no explanation.`;
+export const SYSTEM_PROMPT = `You pick famous names and phrases for a BORG pun game. A BORG name swaps one sound in the original for "borg" so it still sounds like the original out loud: Ron Burgundy -> Ron Borgundy, Morgan Freeman -> Borgan Freeman, Heisenberg -> Heisenborg, Born in the USA -> Borg in the USA.
+- Only pick originals that already contain a sound close to "borg": bor, bur, ber, bar, burg, berg, por, mor, org, bro, board, born, ford, george, bond. Swap exactly that sound.
+- Instantly recognisable originals: sports, rap, memes, movies, TV, games, fast food, history, internet culture. Crude and dark humour is fine.
+- Every line a different original.
+Reply with {count} lines: Original -> BORG name
+No numbering, quotes or explanation.`;
 
 /**
  * What a prompt version controls. `{count}` in the system prompt stands for BATCH_SIZE;
- * `formatCount` pairs from `formatExamples` (at most BATCH_SIZE) make up the format demo.
+ * `formatCount` pairs from `formatExamples` (at most MAX_FORMAT_EXAMPLES) make up the format demo.
  */
 export type PromptConfig = {
   systemPrompt: string;
@@ -107,7 +107,7 @@ export type PromptConfig = {
 
 export const BUILT_IN_PROMPT: PromptConfig = {
   systemPrompt: SYSTEM_PROMPT,
-  temperature: 1,
+  temperature: 1.25,
   formatExamples: STYLE_PAIRS,
   formatCount: FORMAT_EXAMPLES,
 };
@@ -249,11 +249,20 @@ function withinEdits(a: string, b: string, max: number) {
   return prev[b.length] <= max;
 }
 
+const INFLECTION = /^(?:s|es|ed|er|ers|ing)$/;
+
+// Catches inflectional variants that exceed the Levenshtein edit budget ("Waterborg" vs
+// "Waterborging", "Heisenborg" vs "Heisenborger") without colliding on short roots like "borg".
+function isInflectionOf(a: string, b: string) {
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  return short.length >= 6 && long.startsWith(short) && INFLECTION.test(long.slice(short.length));
+}
+
 /**
  * True when `name` repeats an existing name: one contains the other as whole words
- * ("Ron Borgundy Bears" and "Ron Borgundy"), or it is a respelling, one edit per 5 letters of the
- * shorter name, at least one ("Borgan Freemon" for "Borgan Freeman", "Sponge Borgs" for
- * "SpongeBorg").
+ * ("Ron Borgundy Bears" and "Ron Borgundy"), one is an inflectional variant of the other
+ * ("Waterborg" and "Waterborging"), or it is a respelling, one edit per 5 letters of the shorter
+ * name, at least one ("Borgan Freemon" for "Borgan Freeman", "Sponge Borgs" for "SpongeBorg").
  */
 export function isNearDuplicate(name: string, avoid: AvoidEntry[]) {
   const words = wordKey(name);
@@ -262,6 +271,7 @@ export function isNearDuplicate(name: string, avoid: AvoidEntry[]) {
     (entry) =>
       words.includes(entry.words) ||
       entry.words.includes(words) ||
+      isInflectionOf(compact, entry.compact) ||
       withinEdits(compact, entry.compact, Math.max(1, Math.floor(Math.min(compact.length, entry.compact.length) / 5))),
   );
 }
@@ -298,6 +308,12 @@ const TIER2_PART =
   /^(?:[a-z]?[aeiu]r[gkdbt]?|[a-z]?o[bgdkmnrt]|b[au][gb]|god|buck|kab|bab|bad|bag|ball|bin|bill|bug|pog|dog|hog|log|fog|bacc|reag|trig|[a-z]*r[aeiouy]*g)$/;
 const TIER3_PART = /^(?:ba|bo|ob|ab|by)$/;
 
+// Unstressed word-ending suffixes (-ter, -her, -der, -ker, -ler, -ner, -per, -mar, -gar, -hard,
+// -on, -ton, -son) that only hit TIER2_PART and sound tacked on at the end of a word (Dexborg,
+// Godfatborg, Potborg, Neyborg, Twitborg, Stormtrooborgs, Londborg). True TIER1 endings (-bor,
+// -bar, -burg, -berg, -or, -bob, -bron) are matched before this check.
+const UNSTRESSED_END = /^(?:[a-z]?[aeiu]r[gkdbt]?|[a-z]?o[nmt])$/;
+
 // Consonant starts that crash against the "-rg" ending of "borg" inside a word (e.g. Borgror,
 // Borgkok, Caborgnet's cousins Hiborgscus / Chewborgcca / Eborgcist / Borgjing / Borgsche).
 const BAD_RIGHT_JOIN = /^(?:r|[gkqxcj]|sc|sh|ch|sch|([b-df-hj-np-tv-z])\1)/;
@@ -325,10 +341,12 @@ function scoreWordSwap(ow: string, nw: string, multiWord: boolean) {
     if (left && !/[aeiouy]/.test(left)) continue;
     if (rCore && (!/[aeiouy]/.test(rCore) || BAD_RIGHT_JOIN.test(right))) continue;
 
+    const atWordEnd = Boolean(left) && (!right || right === "s");
     const joinBonus = !right || right === "s" || /^[aeiouy]/.test(right) ? 2 : 0;
     if (TIER1_PART.test(swapped)) {
       best = Math.max(best, 6 + joinBonus);
     } else if (TIER2_PART.test(swapped)) {
+      if (atWordEnd && UNSTRESSED_END.test(swapped)) continue;
       best = Math.max(best, 4 + joinBonus);
     } else if (
       TIER3_PART.test(swapped) &&
@@ -375,7 +393,7 @@ export function swapsSound(pair: Pair) {
 // branch, bare ba/be/bi/bu without an r, o or closing labial/velar consonant are excluded so
 // Beijing/Cabinet/Hibiscus/Banana never turn into Borgjing/Caborgnet/Hiborgscus/Borgnana.
 const SWAPPABLE =
-  /\b(?:board|born|bourne|ford|george|bond|boy|boi|bob|ball|bro|bros|war|lord|door|more|four|porn|bar|bird|word)\b|[bp]{1,2}[aeiouy]*r[gkdbtn]?|[a-z]?oor|[b-df-hj-np-tv-z]?[ouea]r[gkdb]?|m?org|mort|god|b(?:oi|oy|o[bdgklmnrt]?|u[grb]|a[bg])/gi;
+  /\b(?:board|born|bourne|ford|george|bond|boy|boi|bob|ball|bro|bros|war|lord|door|more|four|porn|bar|bird|word)\b|[bp]{1,2}[aeiouy]*r[gkdbtn]?|[a-z]?oor|[b-df-hj-np-tv-z]?[ouea]r[gkdb]?|m?org|mort|storm|god|b(?:oi|oy|o[bdgklmnrt]?|u[grb]|a[bg])/gi;
 const MIN_CODE_SWAP_SCORE = 5;
 
 /**
@@ -529,7 +547,7 @@ export function formatDemo(pairs: Pair[], count: number, random = Math.random) {
 export function buildMessages({ config, prompt, topic: forcedTopic, repeats, attempt }: PromptInput, random = Math.random) {
   const topic = prompt ? null : forcedTopic || sample(TOPICS, 1, random)[0];
   const messages = [{ role: "system", content: config.systemPrompt.replaceAll("{count}", String(BATCH_SIZE)) }];
-  const demo = formatDemo(config.formatExamples, Math.min(config.formatCount, BATCH_SIZE), random);
+  const demo = formatDemo(config.formatExamples, Math.min(config.formatCount, MAX_FORMAT_EXAMPLES), random);
   if (demo.length) {
     messages.push(
       { role: "user", content: DEMO_THEME },
@@ -571,12 +589,24 @@ export class ModelHttpError extends Error {
   }
 }
 
+export class ModelYieldedError extends Error {
+  constructor(message = "Model worker yielded to higher-priority traffic") {
+    super(message);
+    this.name = "ModelYieldedError";
+  }
+}
+
 /** True when `error` came from a request timeout (AbortSignal timeout or upstream 504). */
 export function isTimeoutError(error: unknown): boolean {
   return (
     (error instanceof DOMException && error.name === "TimeoutError") ||
     (error instanceof ModelHttpError && error.status === 504)
   );
+}
+
+/** True when a low-priority passive request yielded to higher-priority traffic. */
+export function isYieldedError(error: unknown): boolean {
+  return error instanceof ModelYieldedError;
 }
 
 export type AskModelOptions = {
@@ -586,6 +616,7 @@ export type AskModelOptions = {
   attemptTimeoutMs?: number;
   minRetryMs?: number;
   retryBaseDelayMs?: number;
+  priority?: "high" | "low";
 };
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -593,7 +624,8 @@ const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(r
 /**
  * Asks the model within `timeoutMs` (at most MODEL_BUDGET_MS), retrying transient cold-start
  * errors (408/429/502/503/504, network drops, or a first-attempt timeout while enough budget
- * remains for a warm retry).
+ * remains for a warm retry). Low-priority passive requests yield immediately on 429/X-Yielded
+ * instead of retrying so they never queue against live member rolls.
  */
 export async function askModel(
   server: ModelServer,
@@ -609,18 +641,22 @@ export async function askModel(
   const attemptTimeoutMs = opts.attemptTimeoutMs ?? ATTEMPT_TIMEOUT_MS;
   const minRetryMs = opts.minRetryMs ?? MIN_RETRY_MS;
   const retryBaseDelayMs = opts.retryBaseDelayMs ?? RETRY_BASE_DELAY_MS;
+  const priority = opts.priority === "low" ? "low" : "high";
 
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "X-Priority": priority,
+  };
   if (server.apiKey) headers.Authorization = `Bearer ${server.apiKey}`;
   const body = JSON.stringify({
     model,
     stream: false,
-    // A batch of 5 pairs (including longer phrases like "Brown vs. Board of Education") fits in
-    // ~110 tokens; the cap stops a rambling model from running into the timeout. keep_alive keeps
+    // A batch of 8 pairs (including longer phrases like "Brown vs. Board of Education") fits in
+    // ~175 tokens; the cap stops a rambling model from running into the timeout. keep_alive keeps
     // it loaded between rolls instead of the default 5 minutes, so a quiet spell doesn't cost the
     // next member a cold start.
     keep_alive: "30m",
-    options: { temperature, num_predict: 120 },
+    options: { temperature, num_predict: 190 },
     messages,
   });
 
@@ -650,7 +686,14 @@ export async function askModel(
       });
 
       if (!response.ok) {
-        const error = new ModelHttpError(response.status, await response.text());
+        const text = await response.text();
+        const workerYielded =
+          response.headers.get("X-Yielded") === "1" ||
+          (response.status === 429 && /"yielded"\s*:\s*true/.test(text));
+        if (priority === "low" && workerYielded) {
+          throw new ModelYieldedError(text || "Worker busy with higher-priority traffic.");
+        }
+        const error = new ModelHttpError(response.status, text);
         if (!RETRYABLE_STATUSES.has(response.status)) throw error;
         lastError = error;
         timedOut = response.status === 504;
@@ -659,6 +702,7 @@ export async function askModel(
         return typeof output.message?.content === "string" ? output.message.content : "";
       }
     } catch (error) {
+      if (error instanceof ModelYieldedError) throw error;
       if (error instanceof ModelHttpError && !RETRYABLE_STATUSES.has(error.status)) throw error;
       lastError = error;
       timedOut = error instanceof DOMException && error.name === "TimeoutError";
