@@ -8,42 +8,12 @@ import TroubleMark from "../components/TroubleMark";
 import { useAuth } from "../context/AuthContext";
 import { logGeneratorEvent } from "../lib/generatorExperiment";
 import { dailyResetTime } from "../lib/resetTime";
+import { BORG_AI_FAQS } from "../lib/seo";
 import useBorgAi from "../lib/useBorgAi";
 import useReveal from "../lib/useReveal";
 import "./BorgAiPage.css";
 
-const QUICKIES = [
-  {
-    id: "abliterated",
-    question: 'What does "abliterated" mean?',
-    answer:
-      "Most AI models refuse edgy jokes by default. Abliteration removes that default refusal reflex from the base weights, so BORG-IX1 can play along, while still having safeguards.",
-  },
-  {
-    id: "chatgpt",
-    question: "Why not just use ChatGPT?",
-    answer:
-      'General models either refuse party humor or just tack "borg" onto the end of words. BORG-IX1 is tuned specifically to counter this.',
-  },
-  {
-    id: "privacy",
-    question: "Are my prompts and rolls private?",
-    answer:
-      "Yes. Your prompts and AI rolls stay on your jug unless you choose to save, share, or submit them. Anything submitted goes through manual review.",
-  },
-  {
-    id: "repeats",
-    question: "Can it repeat existing BORG names?",
-    answer:
-      "Every batch is checked against the classics, approved community submissions, and recent AI rolls. Exact repeats and close respellings get filtered out so your jug stays original.",
-  },
-  {
-    id: "load-times",
-    question: "Why do some rolls take a few seconds?",
-    answer:
-      "BORG-IX1 runs on serverless GPUs, so the first roll after a quiet stretch takes a moment to warm up. If a roll ever times out or comes back empty, your credit is refunded automatically.",
-  },
-];
+const QUICKIES = BORG_AI_FAQS;
 
 const TICKET_ROLL_XS = [37, 115, 193, 271, 349];
 

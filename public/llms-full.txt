@@ -1,0 +1,118 @@
+# BORGwithUS — Complete Reference for AI & Search Engines
+
+Canonical URL: https://borgwithus.xyz/
+Brand Name: BORGwithUS
+Topic: BORG (Black Out Rage Gallon), BORG Recipe, Funny BORG Names, BORG Name Generator, BORG AI
+
+## Overview
+
+BORGwithUS is a free web application dedicated to the BORG (Black Out Rage Gallon) party drink culture. Visitors can:
+1. Learn what a BORG is and follow the classic 3-ingredient BORG recipe.
+2. Roll funny BORG names using the Classic BORG Name Generator (curated classics + community-approved names) or BORG AI (custom theme-based names).
+3. Customize a virtual gallon jug with 7 MiO flavors, watch the name get written in Sharpie, and download or share the 1080x1350 jug image.
+4. Submit original BORG names to the community wall and upvote favorites on the Top BORGs leaderboard.
+
+## Classic BORG Recipe (How to Make a BORG)
+
+- **Yield:** 1 gallon jug
+- **Prep Time:** ~3 minutes
+- **Ingredients:**
+  - 1/2 gallon water (in a 1-gallon plastic jug)
+  - 750 mL vodka (e.g., Tito's or preferred vodka)
+  - 2 x 1.62 oz bottles of MiO liquid water enhancer
+- **Steps:**
+  1. Fill a 1-gallon plastic jug halfway with water (or pour out half of a full gallon jug).
+  2. Pour in 750 mL of vodka.
+  3. Add 2 bottles (1.62 oz each) of MiO flavor enhancer.
+  4. Cap the jug tightly, shake well, and label the front with your BORG name in permanent marker.
+
+### Available MiO Flavors in the Jug Customizer
+- Lemonade
+- Fruit Punch
+- Strawberry Watermelon
+- Berry Grape
+- Black Cherry
+- Green Thunder
+- Lemon Lime
+
+## BORG AI (BORG-IX1)
+
+Page: https://borgwithus.xyz/borgai
+
+BORG AI is powered by **BORG-IX1**, a custom model fine-tuned on an abliterated Llama 2 7B base specifically to generate original phonetic "borg" pun names (swapping a sound in a real phrase or celebrity name rather than just tacking "borg" onto the end of a word).
+
+- **Allowance:** Free members get 5 custom AI rolls per day (resetting at midnight UTC).
+- **Originality checks:** Every batch is filtered against classic names, approved community submissions, and recent AI rolls to avoid exact repeats and close respellings.
+- **Safety guidelines:** Slurs and content exploiting minors are strictly prohibited; all community wall submissions undergo manual review.
+- **Refunds:** Empty or timed-out rolls are automatically refunded (up to 3 refunds per day).
+
+## Curated Classic Funny BORG Names
+
+- Ron Borgundy
+- LeBorg James
+- Heisenborg
+- Ruth Bader-Ginsborg
+- Borgzilla
+- SpongeBorg
+- Borg Washington
+- Gettysborg Address
+- Mark Zuckerborg
+- Pablo Escoborg
+- Borgan Freeman
+- Borger King
+- Smorgasborg
+- Curious Borg
+- Arnold Borginator
+- Rick and Borgy
+- Borgingham Palace
+- Borganic Chemistry
+- Captain Borgan
+- Souljia Borg
+- Borganomics
+- Borgilicious
+- Borghilda
+- Borgeioise
+- Borgan Bogdonovich
+- Borgonometry
+- CyBorg
+- BorgerLand
+- Borganic
+- Hamborger
+- Pearl Harborg
+- Shish keborg
+- Borgage-backed securities
+- All Aborg!
+- Borgbecue Sauce
+- Borga the Explorer
+- Borg F150
+- Sweet Borgby Rays
+- Borg and Boujie
+- Borg in the USA
+- Borg to be Wild
+- Borgasaurs
+- Borgupine
+- Brown Paper Borg
+- Kareem Abdul-Jaborg
+- Borg Bros
+- Borgin Trail
+- Borgan Donor
+- Amborg Heard
+- The Borg of Rights
+- Borgatory
+
+## Frequently Asked Questions
+
+**What does BORG stand for?**
+BORG stands for Black Out Rage Gallon. It is a single-person gallon plastic jug containing water, vodka, and liquid flavor enhancer (usually MiO), customized with a funny pun name written on the jug in Sharpie.
+
+**How do you make a BORG?**
+Pour half a gallon of water into a gallon plastic jug, add 750 mL of vodka and 2 bottles (1.62 oz each) of MiO flavor enhancer, cap it, shake it, and write your BORG name on the front.
+
+**What are the best funny BORG names?**
+Great BORG names swap a natural syllable or sound in a famous name, movie, or phrase with "borg" — such as Ron Borgundy, LeBorg James, Heisenborg, Ruth Bader-Ginsborg, Gettysborg Address, SpongeBorg, and Borgan Freeman.
+
+**How does the BORGwithUS name generator work?**
+On https://borgwithus.xyz/#borg, you can roll instant names from the curated classic and community-approved catalog, or switch to BORG AI to generate brand-new custom names from any vibe or theme, pick a MiO flavor to dye your jug, and download or share the finished image.
+
+**Why use BORG AI instead of a general chatbot?**
+General chatbots often refuse party humor or simply tack "borg" onto the end of words. BORG-IX1 is fine-tuned specifically for real phonetic BORG puns and automatically filters out repeats against existing names on the board.

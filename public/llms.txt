@@ -1,0 +1,23 @@
+# BORGwithUS
+
+> BORGwithUS (https://borgwithus.xyz) is the home for building a BORG (Black Out Rage Gallon): get the classic 3-ingredient BORG recipe, roll funny BORG names with the free classic and AI BORG name generator, customize and download your own labeled gallon jug, and vote on the top community BORG names.
+
+## Core Pages
+
+- [Home — BORG Recipe, Name Generator & Top BORG Names](https://borgwithus.xyz/): Full BORG guide, 3-ingredient Black Out Rage Gallon recipe, interactive jug customizer, classic & AI BORG name generator, community submissions, and Top BORGs leaderboard.
+- [BORG AI (BORG-IX1) — Custom AI BORG Name Generator](https://borgwithus.xyz/borgai): Details on BORG-IX1, our fine-tuned AI model for generating original, pun-based BORG names from any vibe or theme (5 free rolls per day for members).
+
+## Key Facts
+
+- **What does BORG stand for?** Black Out Rage Gallon — a gallon plastic water jug mixed with water, vodka, and liquid flavor enhancer (typically MiO), labeled with a punny name containing "BORG" written in Sharpie.
+- **Classic BORG Recipe (1 gallon):**
+  1. **Water:** 1/2 gallon (fill a gallon plastic jug halfway).
+  2. **Vodka:** 750 mL (a fifth / small handle of Tito's or your choice of vodka).
+  3. **MiO Flavor Enhancer:** 2 x 1.62 oz bottles (Lemonade, Fruit Punch, Strawberry Watermelon, Berry Grape, Black Cherry, Green Thunder, or Lemon Lime).
+  4. Cap it, shake it, and write your BORG name on the jug.
+- **Popular Funny BORG Names:** Ron Borgundy, LeBorg James, Heisenborg, Ruth Bader-Ginsborg, Borgzilla, SpongeBorg, Borg Washington, Gettysborg Address, Mark Zuckerborg, Pablo Escoborg, Borgan Freeman, Borger King, Smorgasborg, Curious Borg, Arnold Borginator, Rick and Borgy, Borgingham Palace, Borganic Chemistry, Captain Borgan, Souljia Borg.
+- **Responsible Drinking:** 21+ only. Please drink responsibly and never drink and drive.
+
+## Extended Reference
+
+- [Full BORGwithUS Guide & Name List](https://borgwithus.xyz/llms-full.txt): Complete Q&A, MiO flavor guide, BORG AI technical overview, and expanded list of classic BORG names.

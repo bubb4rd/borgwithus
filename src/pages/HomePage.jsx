@@ -6,6 +6,7 @@ import BackToTop from "../components/BackToTop";
 import Borg from "../components/Borg";
 import BorgAiCta from "../components/BorgAiCta";
 import ErrorBoundary from "../components/ErrorBoundary";
+import Faq from "../components/Faq";
 import Footer from "../components/Footer";
 import Home from "../components/Home";
 import Leaderboard from "../components/Leaderboard";
@@ -104,6 +105,7 @@ export default function HomePage() {
         )}
         <SubmitBorg />
         <Leaderboard />
+        <Faq />
       </main>
       <Footer />
       <BackToTop />

@@ -1,7 +1,7 @@
 {
   "short_name": "BORGwithUS",
-  "name": "BORGwithUS",
-  "description": "One gallon jug, three ingredients, and a name nobody forgets. Get the recipe and build your BORG.",
+  "name": "BORGwithUS — BORG Name Generator & Recipe",
+  "description": "Build your Black Out Rage Gallon (BORG). Get the classic BORG recipe, roll funny BORG names with our classic and AI generator, and customize your jug.",
   "icons": [
     {
       "src": "favicon.svg?v=2",

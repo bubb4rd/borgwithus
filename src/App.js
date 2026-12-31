@@ -18,24 +18,13 @@ import RegisterPage from './pages/RegisterPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import ReviewPage from './pages/ReviewPage';
 
-const ROUTE_TITLES = {
-  '/': 'BORGwithUS',
-  '/borgai': 'BORG AI · BORGwithUS',
-  '/borg-ai': 'BORG AI · BORGwithUS',
-  '/login': 'Sign in · BORGwithUS',
-  '/register': 'Create account · BORGwithUS',
-  '/forgot-password': 'Forgot password · BORGwithUS',
-  '/reset-password': 'Reset password · BORGwithUS',
-  '/review': 'Review queue · BORGwithUS',
-  '/admin': 'Admin · BORGwithUS',
-};
+import { applyRouteSeo } from './lib/seo';
 
 function RouteEffects() {
   const { pathname, hash } = useLocation();
 
   useEffect(() => {
-    const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
-    document.title = ROUTE_TITLES[normalized] ?? 'Page not found · BORGwithUS';
+    applyRouteSeo(pathname);
   }, [pathname]);
 
   useEffect(() => {
