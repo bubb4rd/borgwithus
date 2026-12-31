@@ -224,7 +224,7 @@ export function buildBorgAiJsonLd() {
         url: `${SITE_URL}/borgai`,
         name: "BORG AI — Custom AI BORG Name Generator | BORGwithUS",
         description:
-          "Generate original, funny BORG names on demand with BORG AI (BORG-IX1). Give it a vibe or theme for custom Black Out Rage Gallon pun names—5 free rolls a day for members.",
+          "Generate original, funny BORG names on demand with BORG AI (BORG-IX1). Enter any vibe or theme for custom Black Out Rage Gallon puns—5 free rolls a day.",
         isPartOf: { "@id": `${SITE_URL}/#website` },
         inLanguage: "en-US",
       },
@@ -274,7 +274,7 @@ const ROUTE_SEO = {
   "/": {
     title: "BORGwithUS — BORG Name Generator, Recipe & Funny BORG Names",
     description:
-      "Build your Black Out Rage Gallon (BORG) with BORGwithUS. Get the classic BORG recipe, roll funny BORG names with our free classic & AI generator, customize your jug, and browse the top community BORG names.",
+      "Build your Black Out Rage Gallon (BORG) with BORGwithUS. Get the classic BORG recipe, roll funny BORG names with classic & AI generators, and top charts.",
     canonical: `${SITE_URL}/`,
     robots: INDEX_ROBOTS,
     jsonLd: buildHomeJsonLd,
@@ -282,7 +282,7 @@ const ROUTE_SEO = {
   "/borgai": {
     title: "BORG AI — Custom AI BORG Name Generator | BORGwithUS",
     description:
-      "Generate original, funny BORG names on demand with BORG AI (BORG-IX1). Give it a vibe or theme for custom Black Out Rage Gallon pun names—5 free rolls a day for members.",
+      "Generate original, funny BORG names on demand with BORG AI (BORG-IX1). Enter any vibe or theme for custom Black Out Rage Gallon puns—5 free rolls a day.",
     canonical: `${SITE_URL}/borgai`,
     robots: INDEX_ROBOTS,
     jsonLd: buildBorgAiJsonLd,
@@ -290,7 +290,7 @@ const ROUTE_SEO = {
   "/borg-ai": {
     title: "BORG AI — Custom AI BORG Name Generator | BORGwithUS",
     description:
-      "Generate original, funny BORG names on demand with BORG AI (BORG-IX1). Give it a vibe or theme for custom Black Out Rage Gallon pun names—5 free rolls a day for members.",
+      "Generate original, funny BORG names on demand with BORG AI (BORG-IX1). Enter any vibe or theme for custom Black Out Rage Gallon puns—5 free rolls a day.",
     canonical: `${SITE_URL}/borgai`,
     robots: INDEX_ROBOTS,
     jsonLd: buildBorgAiJsonLd,

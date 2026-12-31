@@ -7,7 +7,7 @@ const SITE_URL = "https://borgwithus.xyz";
 
 const BORG_AI_TITLE = "BORG AI — Custom AI BORG Name Generator | BORGwithUS";
 const BORG_AI_DESCRIPTION =
-  "Generate original, funny BORG names on demand with BORG AI (BORG-IX1). Give it a vibe or theme for custom Black Out Rage Gallon pun names—5 free rolls a day for members.";
+  "Generate original, funny BORG names on demand with BORG AI (BORG-IX1). Enter any vibe or theme for custom Black Out Rage Gallon puns—5 free rolls a day.";
 const BORG_AI_CANONICAL = `${SITE_URL}/borgai`;
 
 const BORG_AI_JSON_LD = {
@@ -184,10 +184,12 @@ function main() {
     noscript: BORG_AI_NOSCRIPT,
   });
 
-  const outDir = path.join(BUILD_DIR, "borgai");
-  fs.mkdirSync(outDir, { recursive: true });
-  fs.writeFileSync(path.join(outDir, "index.html"), borgAiHtml, "utf8");
-  console.log("Generated SEO shell: build/borgai/index.html");
+  const legacyDir = path.join(BUILD_DIR, "borgai");
+  if (fs.existsSync(legacyDir)) {
+    fs.rmSync(legacyDir, { recursive: true, force: true });
+  }
+  fs.writeFileSync(path.join(BUILD_DIR, "borgai.html"), borgAiHtml, "utf8");
+  console.log("Generated SEO shell: build/borgai.html");
 }
 
 main();
