@@ -42,6 +42,7 @@ export default function Footer() {
           <FooterSectionLink isHome={isHome} id="borg">
             BORG Name Generator
           </FooterSectionLink>
+          <Link to="/names">Funny BORG Names</Link>
           <Link to="/borgai">BORG AI</Link>
           <FooterSectionLink isHome={isHome} id="leaderboard">
             Top BORGs

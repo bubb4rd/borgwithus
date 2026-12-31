@@ -48,6 +48,8 @@ BORG AI is powered by **BORG-IX1**, a custom model fine-tuned on an abliterated 
 
 ## Curated Classic Funny BORG Names
 
+Full searchable directory: https://borgwithus.xyz/names
+
 - Ron Borgundy
 - LeBorg James
 - Heisenborg

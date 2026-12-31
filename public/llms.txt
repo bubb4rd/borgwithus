@@ -5,6 +5,7 @@
 ## Core Pages
 
 - [Home — BORG Recipe, Name Generator & Top BORG Names](https://borgwithus.xyz/): Full BORG guide, 3-ingredient Black Out Rage Gallon recipe, interactive jug customizer, classic & AI BORG name generator, community submissions, and Top BORGs leaderboard.
+- [Funny BORG Names Directory](https://borgwithus.xyz/names): Searchable, filterable directory of classic, community-submitted, and BORG AI Black Out Rage Gallon name ideas.
 - [BORG AI (BORG-IX1) — Custom AI BORG Name Generator](https://borgwithus.xyz/borgai): Details on BORG-IX1, our fine-tuned AI model for generating original, pun-based BORG names from any vibe or theme (5 free rolls per day for members).
 
 ## Key Facts

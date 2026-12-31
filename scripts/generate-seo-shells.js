@@ -119,6 +119,89 @@ const BORG_AI_NOSCRIPT = `<noscript>
       </main>
     </noscript>`;
 
+const NAMES_TITLE = "Funny BORG Names — Best BORG Name Ideas | BORGwithUS";
+const NAMES_DESCRIPTION =
+  "Browse funny BORG names & Black Out Rage Gallon ideas on BORGwithUS. Search classics, community favorites, and BORG AI originals, then build your jug.";
+const NAMES_CANONICAL = `${SITE_URL}/names`;
+
+const FEATURED_CLASSIC_NAMES = [
+  "Ron Borgundy",
+  "LeBorg James",
+  "Heisenborg",
+  "Ruth Bader-Ginsborg",
+  "Borgzilla",
+  "SpongeBorg",
+  "Borg Washington",
+  "Gettysborg Address",
+  "Mark Zuckerborg",
+  "Pablo Escoborg",
+  "Borgan Freeman",
+  "Borger King",
+  "Smorgasborg",
+  "Curious Borg",
+  "Arnold Borginator",
+  "Rick and Borgy",
+  "Borgingham Palace",
+  "Borganic Chemistry",
+  "Captain Borgan",
+  "Souljia Borg",
+];
+
+const NAMES_JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "CollectionPage",
+      "@id": `${NAMES_CANONICAL}#webpage`,
+      url: NAMES_CANONICAL,
+      name: NAMES_TITLE,
+      description: NAMES_DESCRIPTION,
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+      inLanguage: "en-US",
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": `${NAMES_CANONICAL}#breadcrumb`,
+      itemListElement: [
+        {
+          "@type": "ListItem",
+          position: 1,
+          name: "BORGwithUS",
+          item: `${SITE_URL}/`,
+        },
+        {
+          "@type": "ListItem",
+          position: 2,
+          name: "Funny BORG Names",
+          item: NAMES_CANONICAL,
+        },
+      ],
+    },
+    {
+      "@type": "ItemList",
+      "@id": `${NAMES_CANONICAL}#list`,
+      name: "Best Funny BORG Names",
+      description:
+        "Searchable directory of classic, community-submitted, and AI-generated Black Out Rage Gallon (BORG) names.",
+      numberOfItems: FEATURED_CLASSIC_NAMES.length,
+      itemListElement: FEATURED_CLASSIC_NAMES.map((name, idx) => ({
+        "@type": "ListItem",
+        position: idx + 1,
+        name,
+      })),
+    },
+  ],
+};
+
+const NAMES_NOSCRIPT = `<noscript>
+      <main style="max-width:720px;margin:48px auto;padding:32px;border-radius:20px;background:#ffffff;color:#0f172a;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.6;">
+        <h1>Funny BORG Names — Best Black Out Rage Gallon Name Ideas</h1>
+        <p>Browse classic, community-submitted, and AI-crafted BORG names on BORGwithUS.</p>
+        <ul>${FEATURED_CLASSIC_NAMES.map((n) => `<li>${n}</li>`).join("")}</ul>
+        <p><a href="/">Customize your BORG jug &amp; get the recipe</a> · <a href="/borgai">Generate custom names with BORG AI</a></p>
+      </main>
+    </noscript>`;
+
 function escapeHtmlAttr(str) {
   return str
     .replace(/&/g, "&amp;")
@@ -190,6 +273,21 @@ function main() {
   }
   fs.writeFileSync(path.join(BUILD_DIR, "borgai.html"), borgAiHtml, "utf8");
   console.log("Generated SEO shell: build/borgai.html");
+
+  const namesHtml = buildRouteHtml(baseHtml, {
+    title: NAMES_TITLE,
+    description: NAMES_DESCRIPTION,
+    canonical: NAMES_CANONICAL,
+    jsonLd: NAMES_JSON_LD,
+    noscript: NAMES_NOSCRIPT,
+  });
+
+  const legacyNamesDir = path.join(BUILD_DIR, "names");
+  if (fs.existsSync(legacyNamesDir)) {
+    fs.rmSync(legacyNamesDir, { recursive: true, force: true });
+  }
+  fs.writeFileSync(path.join(BUILD_DIR, "names.html"), namesHtml, "utf8");
+  console.log("Generated SEO shell: build/names.html");
 }
 
 main();

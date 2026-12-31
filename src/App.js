@@ -13,6 +13,7 @@ import AdminPage from './pages/admin/AdminPage';
 import BorgAiPage from './pages/BorgAiPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import LoginPage from './pages/LoginPage';
+import NamesPage from './pages/NamesPage';
 import NotFoundPage from './pages/NotFoundPage';
 import RegisterPage from './pages/RegisterPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
@@ -48,6 +49,8 @@ function App() {
                     <div className="App">
                       <Routes>
                         <Route path="/" element={<HomePage />} />
+                        <Route path="/names" element={<NamesPage />} />
+                        <Route path="/borg-names" element={<Navigate to="/names" replace />} />
                         <Route path="/borgai" element={<BorgAiPage />} />
                         <Route path="/borg-ai" element={<Navigate to="/borgai" replace />} />
                         <Route path="/login" element={<LoginPage />} />

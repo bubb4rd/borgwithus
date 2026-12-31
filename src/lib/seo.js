@@ -267,6 +267,55 @@ export function buildBorgAiJsonLd() {
   };
 }
 
+export function buildNamesJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        "@id": `${SITE_URL}/names#webpage`,
+        url: `${SITE_URL}/names`,
+        name: "Funny BORG Names — Best Black Out Rage Gallon Name Ideas | BORGwithUS",
+        description:
+          "Browse funny BORG names & Black Out Rage Gallon ideas on BORGwithUS. Search classics, community favorites, and BORG AI originals, then build your jug.",
+        isPartOf: { "@id": `${SITE_URL}/#website` },
+        inLanguage: "en-US",
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": `${SITE_URL}/names#breadcrumb`,
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "BORGwithUS",
+            item: `${SITE_URL}/`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Funny BORG Names",
+            item: `${SITE_URL}/names`,
+          },
+        ],
+      },
+      {
+        "@type": "ItemList",
+        "@id": `${SITE_URL}/names#list`,
+        name: "Best Funny BORG Names",
+        description:
+          "Searchable directory of classic, community-submitted, and AI-generated Black Out Rage Gallon (BORG) names.",
+        numberOfItems: FEATURED_CLASSIC_NAMES.length,
+        itemListElement: FEATURED_CLASSIC_NAMES.map((name, idx) => ({
+          "@type": "ListItem",
+          position: idx + 1,
+          name,
+        })),
+      },
+    ],
+  };
+}
+
 const INDEX_ROBOTS = "index, follow, max-image-preview:large, max-snippet:-1";
 const NOINDEX_ROBOTS = "noindex, nofollow";
 
@@ -278,6 +327,22 @@ const ROUTE_SEO = {
     canonical: `${SITE_URL}/`,
     robots: INDEX_ROBOTS,
     jsonLd: buildHomeJsonLd,
+  },
+  "/names": {
+    title: "Funny BORG Names — Best BORG Name Ideas | BORGwithUS",
+    description:
+      "Browse funny BORG names & Black Out Rage Gallon ideas on BORGwithUS. Search classics, community favorites, and BORG AI originals, then build your jug.",
+    canonical: `${SITE_URL}/names`,
+    robots: INDEX_ROBOTS,
+    jsonLd: buildNamesJsonLd,
+  },
+  "/borg-names": {
+    title: "Funny BORG Names — Best BORG Name Ideas | BORGwithUS",
+    description:
+      "Browse funny BORG names & Black Out Rage Gallon ideas on BORGwithUS. Search classics, community favorites, and BORG AI originals, then build your jug.",
+    canonical: `${SITE_URL}/names`,
+    robots: INDEX_ROBOTS,
+    jsonLd: buildNamesJsonLd,
   },
   "/borgai": {
     title: "BORG AI — Custom AI BORG Name Generator | BORGwithUS",
