@@ -15,6 +15,7 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import LoginPage from './pages/LoginPage';
 import NamesPage from './pages/NamesPage';
 import NotFoundPage from './pages/NotFoundPage';
+import RecipePage from './pages/RecipePage';
 import RegisterPage from './pages/RegisterPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import ReviewPage from './pages/ReviewPage';
@@ -51,6 +52,8 @@ function App() {
                         <Route path="/" element={<HomePage />} />
                         <Route path="/names" element={<NamesPage />} />
                         <Route path="/borg-names" element={<Navigate to="/names" replace />} />
+                        <Route path="/recipe" element={<RecipePage />} />
+                        <Route path="/how-to-make-a-borg" element={<Navigate to="/recipe" replace />} />
                         <Route path="/borgai" element={<BorgAiPage />} />
                         <Route path="/borg-ai" element={<Navigate to="/borgai" replace />} />
                         <Route path="/login" element={<LoginPage />} />

@@ -12,7 +12,7 @@ describe("SEO & AEO metadata (src/lib/seo.js)", () => {
   test("applies homepage title, canonical, robots, OG tags, and JSON-LD graph", () => {
     applyRouteSeo("/");
 
-    expect(document.title).toContain("BORG Name Generator");
+    expect(document.title).toContain("BORG Drink Name Generator");
     expect(document.head.querySelector('link[rel="canonical"]').getAttribute("href")).toBe(
       "https://borgwithus.xyz/"
     );

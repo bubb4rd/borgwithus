@@ -1,11 +1,12 @@
 # BORGwithUS
 
-> BORGwithUS (https://borgwithus.xyz) is the home for building a BORG (Black Out Rage Gallon): get the classic 3-ingredient BORG recipe, roll funny BORG names with the free classic and AI BORG name generator, customize and download your own labeled gallon jug, and vote on the top community BORG names.
+> BORGwithUS (https://borgwithus.xyz) is the home for building a BORG (Blackout Rage Gallon / Black Out Rage Gallon) college party drink: get the classic 3-ingredient BORG recipe, roll funny college BORG names with the free classic and AI BORG drink name generator, customize and download your own labeled gallon jug, and vote on the top community BORG names.
 
 ## Core Pages
 
-- [Home — BORG Recipe, Name Generator & Top BORG Names](https://borgwithus.xyz/): Full BORG guide, 3-ingredient Black Out Rage Gallon recipe, interactive jug customizer, classic & AI BORG name generator, community submissions, and Top BORGs leaderboard.
-- [Funny BORG Names Directory](https://borgwithus.xyz/names): Searchable, filterable directory of classic, community-submitted, and BORG AI Black Out Rage Gallon name ideas.
+- [Home — BORG Drink Name Generator, Recipe & Top BORG Names](https://borgwithus.xyz/): Full BORG guide, 3-ingredient Blackout Rage Gallon recipe, interactive jug customizer, classic & AI BORG drink name generator, community submissions, and Top BORGs leaderboard.
+- [Funny College BORG Names Directory](https://borgwithus.xyz/names): Searchable, categorized directory of classic, community-submitted, and BORG AI Blackout Rage Gallon name ideas (College & Campus, Pop Culture, Sports & Celebrities, Food & History, Party & Tailgate).
+- [Classic BORG Recipe & MiO Flavor Guide](https://borgwithus.xyz/recipe): How to make a BORG drink in 3 minutes, exact water/vodka/MiO ratios, best MiO flavors, and hydration tips.
 - [BORG AI (BORG-IX1) — Custom AI BORG Name Generator](https://borgwithus.xyz/borgai): Details on BORG-IX1, our fine-tuned AI model for generating original, pun-based BORG names from any vibe or theme (5 free rolls per day for members).
 
 ## Key Facts

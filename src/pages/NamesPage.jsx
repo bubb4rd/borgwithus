@@ -8,6 +8,7 @@ import NavBar from "../components/Navbar";
 import TroubleMark from "../components/TroubleMark";
 import { useBorgs } from "../context/BorgsContext";
 import { useLikes } from "../context/LikesContext";
+import NAME_CATEGORIES from "../data/nameCategories.json";
 import "./NamesPage.css";
 
 const SOURCE_FILTERS = [
@@ -136,10 +137,10 @@ export default function NamesPage() {
             <div className="names-hero-copy">
               <h1 id="names-hero-title" className="names-hero-title">
                 <TroubleMark className="names-hero-mark" size={44} />
-                <span>Funny BORG Names</span>
+                <span>Funny College BORG Names</span>
               </h1>
               <p className="names-hero-lede">
-                Browse {catalog.length} classic, community-submitted, and AI-crafted Black Out Rage Gallon name ideas. Search by pun or vibe, copy your favorite, or customize your own jug.
+                Browse {catalog.length} funny Blackout Rage Gallon (BORG) drink name ideas for college darties, tailgates, and parties. Filter classics, community picks, and BORG AI originals—then customize your jug.
               </p>
               <div className="names-hero-actions">
                 <Link to="/#borg" className="btn btn-white">
@@ -147,6 +148,9 @@ export default function NamesPage() {
                 </Link>
                 <Link to="/borgai" className="btn btn-glass">
                   Generate with BORG AI
+                </Link>
+                <Link to="/recipe" className="btn btn-glass">
+                  BORG recipe
                 </Link>
               </div>
             </div>
@@ -285,6 +289,44 @@ export default function NamesPage() {
                 <Link to="/#submit" className="btn btn-secondary">
                   Submit a BORG
                 </Link>
+              </div>
+            </div>
+
+            <div className="names-categories" aria-label="BORG names by category">
+              <div className="names-categories-head">
+                <h2 className="section-heading">BORG Name Ideas by Category</h2>
+                <p className="section-subtitle">
+                  Curated college, pop culture, sports, and party Blackout Rage Gallon puns ready for your Sharpie.
+                </p>
+              </div>
+
+              <div className="names-categories-grid">
+                {NAME_CATEGORIES.map((cat) => (
+                  <section key={cat.id} id={cat.id} className="names-category-card" aria-labelledby={`cat-${cat.id}`}>
+                    <h3 id={`cat-${cat.id}`} className="names-category-title">
+                      {cat.title}
+                    </h3>
+                    <p className="names-category-desc">{cat.description}</p>
+                    <ul className="names-category-chips">
+                      {cat.names.map((name) => {
+                        const isCopied = copiedName === name;
+                        return (
+                          <li key={name}>
+                            <button
+                              type="button"
+                              className={`names-category-chip${isCopied ? " is-copied" : ""}`}
+                              onClick={() => handleCopy(name)}
+                              title="Click to copy BORG name"
+                            >
+                              <span>{name}</span>
+                              {isCopied && <span className="names-chip-copied">Copied</span>}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                ))}
               </div>
             </div>
           </div>

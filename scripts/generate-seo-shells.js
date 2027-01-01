@@ -1,5 +1,6 @@
 const fs = require("fs");
 const path = require("path");
+const NAME_CATEGORIES = require("../src/data/nameCategories.json");
 
 const BUILD_DIR = path.resolve(__dirname, "..", "build");
 const INDEX_PATH = path.join(BUILD_DIR, "index.html");
@@ -119,33 +120,12 @@ const BORG_AI_NOSCRIPT = `<noscript>
       </main>
     </noscript>`;
 
-const NAMES_TITLE = "Funny BORG Names — Best BORG Name Ideas | BORGwithUS";
+const NAMES_TITLE = "Funny College BORG Names — Best Blackout Rage Gallon Ideas | BORGwithUS";
 const NAMES_DESCRIPTION =
-  "Browse funny BORG names & Black Out Rage Gallon ideas on BORGwithUS. Search classics, community favorites, and BORG AI originals, then build your jug.";
+  "Browse funny college BORG names & Blackout Rage Gallon ideas by category: campus, pop culture, sports, and party puns, plus community & BORG AI picks.";
 const NAMES_CANONICAL = `${SITE_URL}/names`;
 
-const FEATURED_CLASSIC_NAMES = [
-  "Ron Borgundy",
-  "LeBorg James",
-  "Heisenborg",
-  "Ruth Bader-Ginsborg",
-  "Borgzilla",
-  "SpongeBorg",
-  "Borg Washington",
-  "Gettysborg Address",
-  "Mark Zuckerborg",
-  "Pablo Escoborg",
-  "Borgan Freeman",
-  "Borger King",
-  "Smorgasborg",
-  "Curious Borg",
-  "Arnold Borginator",
-  "Rick and Borgy",
-  "Borgingham Palace",
-  "Borganic Chemistry",
-  "Captain Borgan",
-  "Souljia Borg",
-];
+const ALL_CATEGORY_NAMES = NAME_CATEGORIES.flatMap((c) => c.names);
 
 const NAMES_JSON_LD = {
   "@context": "https://schema.org",
@@ -172,7 +152,7 @@ const NAMES_JSON_LD = {
         {
           "@type": "ListItem",
           position: 2,
-          name: "Funny BORG Names",
+          name: "Funny College BORG Names",
           item: NAMES_CANONICAL,
         },
       ],
@@ -180,11 +160,11 @@ const NAMES_JSON_LD = {
     {
       "@type": "ItemList",
       "@id": `${NAMES_CANONICAL}#list`,
-      name: "Best Funny BORG Names",
+      name: "Best Funny College BORG Names",
       description:
-        "Searchable directory of classic, community-submitted, and AI-generated Black Out Rage Gallon (BORG) names.",
-      numberOfItems: FEATURED_CLASSIC_NAMES.length,
-      itemListElement: FEATURED_CLASSIC_NAMES.map((name, idx) => ({
+        "Searchable directory of classic, community-submitted, and AI-generated Blackout Rage Gallon (BORG) drink names organized by category.",
+      numberOfItems: ALL_CATEGORY_NAMES.length,
+      itemListElement: ALL_CATEGORY_NAMES.map((name, idx) => ({
         "@type": "ListItem",
         position: idx + 1,
         name,
@@ -194,11 +174,143 @@ const NAMES_JSON_LD = {
 };
 
 const NAMES_NOSCRIPT = `<noscript>
+      <main style="max-width:760px;margin:48px auto;padding:32px;border-radius:20px;background:#ffffff;color:#0f172a;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.6;">
+        <h1>Funny College BORG Names — Best Blackout Rage Gallon Name Ideas</h1>
+        <p>Browse funny college BORG drink names by category, plus community-submitted and BORG AI originals.</p>
+        ${NAME_CATEGORIES.map(
+          (c) =>
+            `<h2>${c.title}</h2><p>${c.description}</p><ul>${c.names.map((n) => `<li>${n}</li>`).join("")}</ul>`
+        ).join("")}
+        <p><a href="/">Customize your BORG jug</a> · <a href="/recipe">Classic BORG recipe</a> · <a href="/borgai">Generate custom names with BORG AI</a></p>
+      </main>
+    </noscript>`;
+
+const RECIPE_TITLE = "BORG Recipe — How to Make a Blackout Rage Gallon Drink | BORGwithUS";
+const RECIPE_DESCRIPTION =
+  "Learn how to make a classic Blackout Rage Gallon (BORG) drink in 3 minutes: exact water, vodka & MiO ratios, best MiO flavors, and tips for college parties.";
+const RECIPE_CANONICAL = `${SITE_URL}/recipe`;
+
+const RECIPE_JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": `${RECIPE_CANONICAL}#webpage`,
+      url: RECIPE_CANONICAL,
+      name: RECIPE_TITLE,
+      description: RECIPE_DESCRIPTION,
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+      inLanguage: "en-US",
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": `${RECIPE_CANONICAL}#breadcrumb`,
+      itemListElement: [
+        {
+          "@type": "ListItem",
+          position: 1,
+          name: "BORGwithUS",
+          item: `${SITE_URL}/`,
+        },
+        {
+          "@type": "ListItem",
+          position: 2,
+          name: "BORG Recipe",
+          item: RECIPE_CANONICAL,
+        },
+      ],
+    },
+    {
+      "@type": "Recipe",
+      "@id": `${RECIPE_CANONICAL}#recipe`,
+      name: "Classic BORG Drink Recipe (Blackout Rage Gallon)",
+      description:
+        "How to make a classic Blackout Rage Gallon (BORG) drink with three ingredients: half a gallon of water, 750 mL of vodka, and two bottles of MiO flavor enhancer.",
+      image: [`${SITE_URL}/og-image.png`],
+      author: { "@id": `${SITE_URL}/#organization` },
+      prepTime: "PT3M",
+      totalTime: "PT3M",
+      recipeYield: "1 gallon",
+      recipeCategory: "Cocktail",
+      recipeCuisine: "American",
+      keywords:
+        "BORG recipe, how to make a BORG drink, Blackout Rage Gallon recipe, BORG ratios, best MiO flavors for BORG, college party drink",
+      recipeIngredient: [
+        "1/2 gallon cold water (in a 1-gallon plastic jug)",
+        "750 mL vodka (Tito's or vodka of your choice)",
+        "2 bottles (1.62 oz each) MiO liquid water enhancer",
+      ],
+      recipeInstructions: [
+        {
+          "@type": "HowToStep",
+          name: "Fill jug halfway with water",
+          text: "Start with a 1-gallon plastic water jug and pour out half so it is filled halfway with cold water (1/2 gallon).",
+        },
+        {
+          "@type": "HowToStep",
+          name: "Add vodka",
+          text: "Pour in 750 mL of Tito's or your vodka of choice (or 375 mL for a lighter mix).",
+        },
+        {
+          "@type": "HowToStep",
+          name: "Add MiO flavor enhancer",
+          text: "Squeeze in 2 bottles (1.62 oz each) of MiO liquid water enhancer.",
+        },
+        {
+          "@type": "HowToStep",
+          name: "Cap, shake, and name your BORG",
+          text: "Cap the jug tightly, shake until mixed, and write your funny BORG name on the front with a Sharpie.",
+        },
+      ],
+    },
+    {
+      "@type": "FAQPage",
+      "@id": `${RECIPE_CANONICAL}#faq`,
+      mainEntity: [
+        {
+          "@type": "Question",
+          name: "How much vodka goes in a BORG?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "The classic BORG recipe uses one 750 mL fifth of vodka mixed with a half gallon of water and 2 bottles of MiO. If you want a lighter college darty drink, many people pour a half-fifth (375 mL) and top off with extra cold water and electrolytes.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "What are the best MiO flavors for a BORG?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Strawberry Watermelon, Fruit Punch, Lemonade, Black Cherry, Berry Grape, Green Thunder, and Lemon Lime are the 7 classic MiO flavors. Fruit Punch and Strawberry Watermelon mask vodka taste best, while Lemonade and Lemon Lime stay crisp.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "Should you add electrolytes like Liquid I.V. to a BORG?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Yes—many people add 1 to 2 packets of Liquid I.V., Pedialyte, or MiO Hydrate alongside the water and MiO to stay hydrated during long tailgates or darties.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "Why is a BORG made in a sealed gallon jug?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "A personal gallon plastic jug with a screw-on cap keeps your drink sealed, lets you control your own vodka-to-water ratio, and gives you a blank canvas to write a funny BORG pun name in Sharpie.",
+          },
+        },
+      ],
+    },
+  ],
+};
+
+const RECIPE_NOSCRIPT = `<noscript>
       <main style="max-width:720px;margin:48px auto;padding:32px;border-radius:20px;background:#ffffff;color:#0f172a;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.6;">
-        <h1>Funny BORG Names — Best Black Out Rage Gallon Name Ideas</h1>
-        <p>Browse classic, community-submitted, and AI-crafted BORG names on BORGwithUS.</p>
-        <ul>${FEATURED_CLASSIC_NAMES.map((n) => `<li>${n}</li>`).join("")}</ul>
-        <p><a href="/">Customize your BORG jug &amp; get the recipe</a> · <a href="/borgai">Generate custom names with BORG AI</a></p>
+        <h1>How to Make a BORG — Classic Blackout Rage Gallon Drink Recipe</h1>
+        <p>Make a classic Blackout Rage Gallon (BORG) drink in 3 minutes with three ingredients: 1/2 gallon cold water, 750 mL vodka, and 2 bottles (1.62 oz each) of MiO flavor enhancer.</p>
+        <h2>Best MiO Flavors for a BORG</h2>
+        <p>Lemonade, Fruit Punch, Strawberry Watermelon, Berry Grape, Black Cherry, Green Thunder, and Lemon Lime.</p>
+        <p><a href="/names">Browse funny college BORG names</a> · <a href="/">Build &amp; preview your jug</a> · <a href="/borgai">Try BORG AI</a></p>
       </main>
     </noscript>`;
 
@@ -288,6 +400,21 @@ function main() {
   }
   fs.writeFileSync(path.join(BUILD_DIR, "names.html"), namesHtml, "utf8");
   console.log("Generated SEO shell: build/names.html");
+
+  const recipeHtml = buildRouteHtml(baseHtml, {
+    title: RECIPE_TITLE,
+    description: RECIPE_DESCRIPTION,
+    canonical: RECIPE_CANONICAL,
+    jsonLd: RECIPE_JSON_LD,
+    noscript: RECIPE_NOSCRIPT,
+  });
+
+  const legacyRecipeDir = path.join(BUILD_DIR, "recipe");
+  if (fs.existsSync(legacyRecipeDir)) {
+    fs.rmSync(legacyRecipeDir, { recursive: true, force: true });
+  }
+  fs.writeFileSync(path.join(BUILD_DIR, "recipe.html"), recipeHtml, "utf8");
+  console.log("Generated SEO shell: build/recipe.html");
 }
 
 main();

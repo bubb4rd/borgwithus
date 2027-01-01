@@ -130,6 +130,7 @@ export default function NavBar() {
   const isHome = pathname === "/";
   const isBorgAi = pathname === "/borgai" || pathname === "/borg-ai";
   const isNames = pathname === "/names" || pathname === "/borg-names";
+  const isRecipe = pathname === "/recipe" || pathname === "/how-to-make-a-borg";
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const drawerRef = useRef(null);
@@ -196,9 +197,13 @@ export default function NavBar() {
               </SectionLink>
             </li>
             <li>
-              <SectionLink isHome={isHome} id="recipe" className="hero-nav-link">
+              <Link
+                to="/recipe"
+                className={`hero-nav-link${isRecipe ? " is-active" : ""}`}
+                aria-current={isRecipe ? "page" : undefined}
+              >
                 Recipe
-              </SectionLink>
+              </Link>
             </li>
             <li>
               <Link
@@ -273,9 +278,14 @@ export default function NavBar() {
         <SectionLink isHome={isHome} id="what" onClick={closeMenu}>
           What&apos;s a borg
         </SectionLink>
-        <SectionLink isHome={isHome} id="recipe" onClick={closeMenu}>
+        <Link
+          to="/recipe"
+          className={isRecipe ? "is-active" : undefined}
+          aria-current={isRecipe ? "page" : undefined}
+          onClick={closeMenu}
+        >
           Recipe
-        </SectionLink>
+        </Link>
         <Link
           to="/names"
           className={isNames ? "is-active" : undefined}

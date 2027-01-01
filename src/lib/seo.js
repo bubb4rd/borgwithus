@@ -8,7 +8,7 @@ export const HOME_FAQS = [
     id: "what-is-borg",
     question: "What does BORG stand for?",
     answer:
-      'BORG stands for Black Out Rage Gallon. It is a single-person gallon plastic jug mixed with water, vodka, and liquid flavor enhancer (usually MiO), customized with a funny pun name containing "borg" written on the jug in Sharpie.',
+      'BORG stands for Blackout Rage Gallon (also written Black Out Rage Gallon). It is a single-person college party gallon jug mixed with water, vodka, and liquid flavor enhancer (usually MiO), customized with a funny pun name containing "borg" written on the jug in Sharpie.',
   },
   {
     id: "how-to-make-borg",
@@ -66,6 +66,33 @@ export const BORG_AI_FAQS = [
     question: "Why do some rolls take a few seconds?",
     answer:
       "BORG-IX1 runs on serverless GPUs, so the first roll after a quiet stretch takes a moment to warm up. If a roll ever times out or comes back empty, your credit is refunded automatically.",
+  },
+];
+
+export const RECIPE_FAQS = [
+  {
+    id: "how-much-vodka",
+    question: "How much vodka goes in a BORG?",
+    answer:
+      "The classic BORG recipe uses one 750 mL fifth of vodka mixed with a half gallon of water and 2 bottles of MiO. If you want a lighter college darty drink, many people pour a half-fifth (375 mL) and top off with extra cold water and electrolytes.",
+  },
+  {
+    id: "best-mio",
+    question: "What are the best MiO flavors for a BORG?",
+    answer:
+      "Strawberry Watermelon, Fruit Punch, Lemonade, Black Cherry, Berry Grape, Green Thunder, and Lemon Lime are the 7 classic MiO flavors. Fruit Punch and Strawberry Watermelon mask vodka taste best, while Lemonade and Lemon Lime stay crisp.",
+  },
+  {
+    id: "electrolytes",
+    question: "Should you add electrolytes like Liquid I.V. to a BORG?",
+    answer:
+      "Yes—many people add 1 to 2 packets of Liquid I.V., Pedialyte, or MiO Hydrate alongside the water and MiO to stay hydrated during long tailgates or darties.",
+  },
+  {
+    id: "why-gallon-jug",
+    question: "Why is a BORG made in a sealed gallon jug?",
+    answer:
+      "A personal gallon plastic jug with a screw-on cap keeps your drink sealed, lets you control your own vodka-to-water ratio, and gives you a blank canvas to write a funny BORG pun name in Sharpie.",
   },
 ];
 
@@ -130,9 +157,9 @@ export function buildHomeJsonLd() {
         "@id": `${SITE_URL}/#website`,
         url: `${SITE_URL}/`,
         name: SITE_NAME,
-        alternateName: ["BORG with US", "Black Out Rage Gallon"],
+        alternateName: ["BORG with US", "Blackout Rage Gallon", "Black Out Rage Gallon"],
         description:
-          "Build your Black Out Rage Gallon (BORG): get the classic BORG recipe, roll funny BORG names with our classic and AI generator, and customize your jug.",
+          "Build your Blackout Rage Gallon (BORG) drink: get the classic BORG recipe, roll funny college BORG names with our free classic and AI generator, and customize your jug.",
         publisher: { "@id": `${SITE_URL}/#organization` },
         inLanguage: "en-US",
       },
@@ -316,33 +343,129 @@ export function buildNamesJsonLd() {
   };
 }
 
+export function buildRecipeJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": `${SITE_URL}/recipe#webpage`,
+        url: `${SITE_URL}/recipe`,
+        name: "BORG Recipe — How to Make a Blackout Rage Gallon Drink | BORGwithUS",
+        description:
+          "Learn how to make a classic Blackout Rage Gallon (BORG) drink in 3 minutes: exact water, vodka & MiO ratios, best MiO flavors, and tips for college parties.",
+        isPartOf: { "@id": `${SITE_URL}/#website` },
+        inLanguage: "en-US",
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": `${SITE_URL}/recipe#breadcrumb`,
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "BORGwithUS",
+            item: `${SITE_URL}/`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "BORG Recipe",
+            item: `${SITE_URL}/recipe`,
+          },
+        ],
+      },
+      {
+        "@type": "Recipe",
+        "@id": `${SITE_URL}/recipe#recipe`,
+        name: "Classic BORG Drink Recipe (Blackout Rage Gallon)",
+        description:
+          "How to make a classic Blackout Rage Gallon (BORG) drink with three ingredients: half a gallon of water, 750 mL of vodka, and two bottles of MiO flavor enhancer.",
+        image: [OG_IMAGE_URL],
+        author: { "@id": `${SITE_URL}/#organization` },
+        prepTime: "PT3M",
+        totalTime: "PT3M",
+        recipeYield: "1 gallon",
+        recipeCategory: "Cocktail",
+        recipeCuisine: "American",
+        keywords:
+          "BORG recipe, how to make a BORG drink, Blackout Rage Gallon recipe, BORG ratios, best MiO flavors for BORG, college party drink",
+        recipeIngredient: [
+          "1/2 gallon cold water (in a 1-gallon plastic jug)",
+          "750 mL vodka (Tito's or vodka of your choice)",
+          "2 bottles (1.62 oz each) MiO liquid water enhancer",
+        ],
+        recipeInstructions: [
+          {
+            "@type": "HowToStep",
+            name: "Fill jug halfway with water",
+            text: "Start with a 1-gallon plastic water jug and pour out half so it is filled halfway with cold water (1/2 gallon).",
+          },
+          {
+            "@type": "HowToStep",
+            name: "Add vodka",
+            text: "Pour in 750 mL of Tito's or your vodka of choice (or 375 mL for a lighter mix).",
+          },
+          {
+            "@type": "HowToStep",
+            name: "Add MiO flavor enhancer",
+            text: "Squeeze in 2 bottles (1.62 oz each) of MiO liquid water enhancer.",
+          },
+          {
+            "@type": "HowToStep",
+            name: "Cap, shake, and name your BORG",
+            text: "Cap the jug tightly, shake until mixed, and write your funny BORG name on the front with a Sharpie.",
+          },
+        ],
+      },
+      buildFaqSchema(RECIPE_FAQS, `${SITE_URL}/recipe#faq`),
+    ],
+  };
+}
+
 const INDEX_ROBOTS = "index, follow, max-image-preview:large, max-snippet:-1";
 const NOINDEX_ROBOTS = "noindex, nofollow";
 
 const ROUTE_SEO = {
   "/": {
-    title: "BORGwithUS — BORG Name Generator, Recipe & Funny BORG Names",
+    title: "BORGwithUS — BORG Drink Name Generator, Recipe & Funny College Names",
     description:
-      "Build your Black Out Rage Gallon (BORG) with BORGwithUS. Get the classic BORG recipe, roll funny BORG names with classic & AI generators, and top charts.",
+      "Build your Blackout Rage Gallon (BORG) drink with BORGwithUS. Get the classic BORG recipe, roll funny college BORG names with classic & AI generators.",
     canonical: `${SITE_URL}/`,
     robots: INDEX_ROBOTS,
     jsonLd: buildHomeJsonLd,
   },
   "/names": {
-    title: "Funny BORG Names — Best BORG Name Ideas | BORGwithUS",
+    title: "Funny College BORG Names — Best Blackout Rage Gallon Ideas | BORGwithUS",
     description:
-      "Browse funny BORG names & Black Out Rage Gallon ideas on BORGwithUS. Search classics, community favorites, and BORG AI originals, then build your jug.",
+      "Browse funny college BORG names & Blackout Rage Gallon ideas by category: campus, pop culture, sports, and party puns, plus community & BORG AI picks.",
     canonical: `${SITE_URL}/names`,
     robots: INDEX_ROBOTS,
     jsonLd: buildNamesJsonLd,
   },
   "/borg-names": {
-    title: "Funny BORG Names — Best BORG Name Ideas | BORGwithUS",
+    title: "Funny College BORG Names — Best Blackout Rage Gallon Ideas | BORGwithUS",
     description:
-      "Browse funny BORG names & Black Out Rage Gallon ideas on BORGwithUS. Search classics, community favorites, and BORG AI originals, then build your jug.",
+      "Browse funny college BORG names & Blackout Rage Gallon ideas by category: campus, pop culture, sports, and party puns, plus community & BORG AI picks.",
     canonical: `${SITE_URL}/names`,
     robots: INDEX_ROBOTS,
     jsonLd: buildNamesJsonLd,
+  },
+  "/recipe": {
+    title: "BORG Recipe — How to Make a Blackout Rage Gallon Drink | BORGwithUS",
+    description:
+      "Learn how to make a classic Blackout Rage Gallon (BORG) drink in 3 minutes: exact water, vodka & MiO ratios, best MiO flavors, and tips for college parties.",
+    canonical: `${SITE_URL}/recipe`,
+    robots: INDEX_ROBOTS,
+    jsonLd: buildRecipeJsonLd,
+  },
+  "/how-to-make-a-borg": {
+    title: "BORG Recipe — How to Make a Blackout Rage Gallon Drink | BORGwithUS",
+    description:
+      "Learn how to make a classic Blackout Rage Gallon (BORG) drink in 3 minutes: exact water, vodka & MiO ratios, best MiO flavors, and tips for college parties.",
+    canonical: `${SITE_URL}/recipe`,
+    robots: INDEX_ROBOTS,
+    jsonLd: buildRecipeJsonLd,
   },
   "/borgai": {
     title: "BORG AI — Custom AI BORG Name Generator | BORGwithUS",
